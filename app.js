@@ -15,6 +15,7 @@
   const E = () => Dados.estado;
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
   const ui = { pagina: 'agenda', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
+  let arr = null;   // marcação a ser arrastada na agenda (ver mais abaixo)
 
   // ---------------------------------------------------------------- 1) ajudas
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,6 +129,7 @@
   // ------------------------------------------- 3) ecrãs
   const ecra = $('#ecra');
   function desenhar() {
+    if (arr && arr.ativo) { clearTimeout(arr.timer); arr = null; }
     const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes, entrar: ecraEntrar };
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
     const falta = contarEmFalta();
@@ -142,7 +144,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v27 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v28 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -706,7 +708,7 @@
         formMarcacao({ barbeiroId: id, inicio: min, data: ui.data }); break;
       }
       case 'marcar': formMarcacao({ clienteId: el.dataset.cliente }); break;
-      case 'abrir-marcacao': abrirMarcacao(id); break;
+      case 'abrir-marcacao': if (ui.arrastouAte && Date.now() - ui.arrastouAte < 700) break; abrirMarcacao(id); break;
       case 'editar-marcacao': formMarcacao({ id }); break;
       case 'apagar-marcacao': apagarMarcacao(id); break;
       case 'estado': { const m = porId(E().marcacoes, id); if (m) { m.estado = el.dataset.v; Dados.guardar(); abrirMarcacao(id); desenhar(); } break; }
@@ -817,7 +819,92 @@
     });
   } else { arrumar(); desenhar(); }
   // a linha "agora" e o resumo mexem-se com o relógio
-  setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta')) { ui.jaRolou = true; desenhar(); } }, 60000);
+  // ---- arrastar marcações na agenda -----------------------------------------
+  // Dedo parado meio segundo em cima de uma marcação: solta-se; depois arrasta-se para cima
+  // e para baixo (passos de 15 min) e para a coluna de outro barbeiro. Largar grava.
+  const slotPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--alt-slot')) || 22;
+  function cancelarArrasto() {
+    if (!arr) return;
+    clearTimeout(arr.timer);
+    if (arr.ativo) { arr.el.classList.remove('a-arrastar'); const b = $('.bolha', arr.el); if (b) b.remove(); ui.jaRolou = true; arr = null; desenhar(); return; }
+    arr = null;
+  }
+  function iniciarArrasto() {
+    if (!arr || arr.ativo) return;
+    const m = porId(E().marcacoes, arr.id); if (!m) { arr = null; return; }
+    const col = arr.el.closest('.coluna'); if (!col) { arr = null; return; }
+    const r = arr.el.getBoundingClientRect();
+    Object.assign(arr, { ativo: true, m, pegaY: arr.y0 - r.top, altura: r.height, novoInicio: m.inicio, novoBarb: m.barbeiroId, ux: arr.x0, uy: arr.y0 });
+    arr.el.classList.add('a-arrastar');
+    arr.el.insertAdjacentHTML('beforeend', `<span class="bolha">${hm(m.inicio)}</span>`);
+    if (navigator.vibrate) navigator.vibrate(10);
+    const passo = () => { if (!arr || !arr.ativo) return; const re = ecra.getBoundingClientRect(); if (arr.uy < re.top + 90) ecra.scrollTop -= 8; else if (arr.uy > re.bottom - 110) ecra.scrollTop += 8; moverArrasto(arr.ux, arr.uy); requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  }
+  function moverArrasto(x, y) {
+    if (!arr || !arr.ativo) return;
+    arr.ux = x; arr.uy = y;
+    const d = E().definicoes, slot = slotPx();
+    const cols = Array.from(document.querySelectorAll('.coluna'));
+    let col = cols.find((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; }) || arr.el.closest('.coluna');
+    if (col !== arr.el.parentElement) col.appendChild(arr.el);
+    const rc = col.getBoundingClientRect();
+    const maxTop = rc.height - arr.altura;
+    let top = Math.round((y - rc.top - arr.pegaY) / slot) * slot;
+    top = Math.max(0, Math.min(maxTop, top));
+    arr.el.style.top = `${top}px`;
+    arr.novoInicio = d.abertura + Math.round(top / slot) * 15;
+    arr.novoBarb = col.dataset.id;
+    const b = $('.bolha', arr.el); if (b) b.textContent = `${hm(arr.novoInicio)}–${hm(arr.novoInicio + arr.m.duracao)}`;
+  }
+  async function largarArrasto() {
+    if (!arr) return;
+    clearTimeout(arr.timer);
+    if (!arr.ativo) { arr = null; return; }
+    const { m, novoInicio, novoBarb } = arr;
+    arr.el.classList.remove('a-arrastar');
+    ui.arrastouAte = Date.now();
+    arr = null;
+    if (novoInicio === m.inicio && novoBarb === m.barbeiroId) { ui.jaRolou = true; desenhar(); return; }
+    const fim = novoInicio + m.duracao;
+    const outras = E().marcacoes.filter((x) => x.id !== m.id && x.data === m.data && x.barbeiroId === novoBarb && x.estado !== 'faltou');
+    const emCima = outras.filter((x) => x.inicio < fim && x.inicio + x.duracao > novoInicio);
+    let empurradas = 0;
+    if (emCima.length) {
+      const nomes = emCima.map((x) => nomeCliente(x)).join(', ');
+      const esc = await dialogo({ titulo: `Bate com ${nomes}`, texto: 'Empurro as marcações seguintes para a frente, ou deixo ficar uma por cima da outra?', botoes: [{ texto: 'Cancelar', valor: 'nao' }, { texto: 'Sobrepor', valor: 'sobre' }, { texto: 'Empurrar as seguintes', valor: 'empurrar', classe: 'primario' }] });
+      if (esc === 'nao' || !esc) { ui.jaRolou = true; desenhar(); return; }
+      if (esc === 'empurrar') {
+        // em cadeia: cada uma que fique em cima da anterior desce o necessário; as que já têm espaço não mexem
+        let cursor = fim;
+        outras.filter((x) => x.inicio >= novoInicio).sort((p, q) => p.inicio - q.inicio).forEach((x) => {
+          if (x.inicio < cursor) { x.inicio = cursor; empurradas++; }
+          cursor = x.inicio + x.duracao;
+        });
+      }
+    }
+    m.inicio = novoInicio; m.barbeiroId = novoBarb; Dados.guardar();
+    const b = barbeiro(novoBarb);
+    toast(`${nomeCliente(m)} movido para ${hm(novoInicio)}${b ? ' · ' + b.nome : ''}${empurradas ? ` · ${empurradas} empurrada${empurradas > 1 ? 's' : ''}` : ''}`);
+    ui.jaRolou = true; desenhar();
+  }
+  document.addEventListener('touchstart', (ev) => {
+    if (ui.pagina !== 'agenda' || folha.classList.contains('aberta') || ev.touches.length !== 1) return;
+    const el = ev.target.closest('.marc'); if (!el) return;
+    const t = ev.touches[0];
+    if (arr) cancelarArrasto();
+    arr = { el, id: el.dataset.id, x0: t.clientX, y0: t.clientY, ativo: false, timer: setTimeout(iniciarArrasto, 450) };
+  }, { passive: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (!arr) return;
+    const t = ev.touches[0];
+    if (!arr.ativo) { if (Math.hypot(t.clientX - arr.x0, t.clientY - arr.y0) > 8) { clearTimeout(arr.timer); arr = null; } return; }
+    ev.preventDefault();
+    moverArrasto(t.clientX, t.clientY);
+  }, { passive: false });
+  document.addEventListener('touchend', largarArrasto);
+  document.addEventListener('touchcancel', cancelarArrasto);
+  setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !(arr && arr.ativo)) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();

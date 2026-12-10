@@ -209,6 +209,8 @@ button.pilula { cursor: pointer; }
 .marc:focus-visible { border-color: #fff; }
 .marc.chegou { border-color: var(--bom); }
 .marc.passado { filter: saturate(.6); }
+.marc.a-arrastar { z-index: 5; transform: scale(1.04); box-shadow: inset 3px 0 0 var(--cor), 0 10px 30px rgba(0,0,0,.6), 0 0 0 1.5px #fff; opacity: 1; filter: none; transition: transform .15s; }
+.marc .bolha { position: absolute; right: 6px; top: 3px; font-size: 11px; font-weight: 700; background: #fff; color: #0b0b10; padding: 1px 7px; border-radius: 9px; }
 .agora { position: absolute; left: 48px; right: 0; height: 2px; border-radius: 1px; background: var(--acento); z-index: 2; pointer-events: none; box-shadow: 0 0 10px var(--acento-brilho); }
 .agora::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 10px var(--acento-brilho); }
 
