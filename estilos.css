@@ -161,7 +161,8 @@ button.pilula { cursor: pointer; }
 /* --- a agenda do dia ----------------------------------------------------- */
 .dia-nav { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; }
 .dia-nav .data { flex: 1; text-align: center; }
-.dia-nav .data button { width: 100%; border-radius: 16px; padding: 4px 8px; transition: background .15s, transform .15s; }
+.dia-nav .data { touch-action: none; }   /* o dedo em cima da data é o scrubber, nunca scroll: o iOS reage logo */
+.dia-nav .data button { width: 100%; border-radius: 16px; padding: 4px 8px; transition: background .15s, transform .15s; touch-action: none; }
 .dia-nav .data.a-esfregar button { background: var(--vidro-2); transform: scale(1.04); }
 .dia-nav .data.a-esfregar strong { color: #ff8a80; }
 .dia-nav .data strong { display: block; font-size: 22px; font-weight: 600; line-height: 1.15; }
