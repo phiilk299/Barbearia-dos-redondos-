@@ -418,9 +418,6 @@
         <div style="font-size:14px">Para abrir como app, com ícone no ecrã inicial:</div>
         <ol><li><b>iPhone</b> (Safari): botão Partilhar → “Adicionar ao ecrã principal”.</li><li><b>Android</b> (Chrome): menu ⋮ → “Instalar aplicação” ou “Adicionar ao ecrã inicial”.</li></ol>
         <button id="btn-instalar" class="botao primario largo oculto" style="margin-top:10px" data-acao="instalar">Instalar agora</button></div>` : ''}
-      <div class="cartao"><h3>Barbearia</h3>
-        <div class="campo"><label for="d-nome">Nome</label><input id="d-nome" value="${esc(d.nome)}" data-def="nome"></div>
-      </div>
       <div class="cartao"><h3>Luzes de fundo</h3>
         <div class="linha-campos">
           <div class="campo"><label for="d-luz-forca">Intensidade</label><select id="d-luz-forca" data-luz="forca">${[['nenhumas', 'Nenhumas'], ['fracas', 'Fracas'], ['normais', 'Normais'], ['fortes', 'Fortes']].map(([v, t]) => `<option value="${v}" ${(d.luzes || {}).forca === v || (!(d.luzes || {}).forca && v === 'fracas') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
