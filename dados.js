@@ -224,7 +224,7 @@ const Dados = (() => {
 
   return {
     get estado() { return estado; },
-    CORES, carregar, guardar, guardarLocal, substituir, limparExemplo, apagarTudo, importar, exportar, ouvir,
+    CORES, carregar, guardar, guardarLocal, substituir, inicial, limparExemplo, apagarTudo, importar, exportar, ouvir,
     hoje, somaDias, dataISO, id, pad, feriado,
   };
 })();

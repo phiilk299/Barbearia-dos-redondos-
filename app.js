@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v32 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v33 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -535,7 +535,7 @@
       </div>
       ${Sinc.ativo ? `<div class="cartao"><h3>Agenda partilhada</h3>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="ponto" style="background:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'var(--texto-3)'};color:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'transparent'}"></span><span style="font-size:14px">${{ 'ao-vivo': 'Ao vivo', 'a-enviar': 'A enviar…', 'sem-rede': 'Sem rede: guarda aqui e envia depois', desligado: 'Desligada' }[Sinc.estado] || Sinc.estado}</span></div>
-        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Entrou como <b>${esc(Sinc.emailSessao())}</b>. Os três telemóveis veem e mudam a mesma agenda.</div>
+        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Entrou como <b>${esc(Sinc.emailSessao())}</b>${Sinc.espacos.length > 1 ? `, com acesso a ${Sinc.espacos.length} agendas. Agenda em uso: <b>${esc(E().definicoes.nome)}</b>. Para mudar, toca no logótipo.` : '. Todos os telemóveis com esta conta veem e mudam a mesma agenda.'}</div>
         <button class="botao largo" data-acao="sair">Sair desta conta</button>
       </div>` : ''}
       <div class="cartao"><h3>Dados</h3>
@@ -855,6 +855,13 @@
       case 'dia-toggle': { const i = Number(el.dataset.i); const df = E().definicoes.diasFechados; const k = df.indexOf(i); if (k >= 0) df.splice(k, 1); else df.push(i); Dados.guardar(); desenhar(); break; }
       case 'exportar': exportar(); break;
       case 'apagar-tudo': if (await confirmar('Apagar tudo?', 'Fica vazio: sem barbeiros, clientes nem marcações.', 'Apagar tudo', true)) { Dados.apagarTudo(); ui.filtro = 'todos'; desenhar(); } break;
+      case 'mudar-espaco': {
+        if (id === Sinc.espaco) { fecharFolha(); break; }
+        fecharFolha(); toast('A mudar de agenda…');
+        try { await Sinc.mudarEspaco(id); ui.pagina = 'agenda'; ui.vista = 'dia'; ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); toast(`Agenda: ${E().definicoes.nome}`); }
+        catch (e) { toast(`Não deu: ${e.message || 'sem rede'}`); desenhar(); }
+        break;
+      }
       case 'sair': if (await confirmar('Sair desta conta?', 'A agenda deixa de aparecer neste telemóvel até voltares a entrar.', 'Sair', true)) { await Sinc.sair(); ui.pagina = 'entrar'; desenhar(); } break;
       case 'instalar': if (ui.promptInstalar) { ui.promptInstalar.prompt(); ui.promptInstalar = null; } break;
       default: break;
@@ -896,7 +903,10 @@
     if (ui.pagina === 'entrar') return;
     const falta = contarEmFalta();
     const op = (p, ic, t, cor, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar cor" style="background:${cor};--brilho:${cor}80">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}${I.seta_d.replace('<svg', '<svg style="width:16px;height:16px;color:rgba(255,255,255,.5);flex:none"')}</button>`;
+    const varias = Sinc.ativo && Sinc.espacos.length > 1;
+    const nomeEsp = (x) => x.nome || (x.espaco === 'barbearia' ? 'Barbearia dos Redondos' : x.espaco);
     abrirFolha('Menu', `<div class="lista">
+      ${varias ? Sinc.espacos.map((x) => `<button class="item ${x.espaco === Sinc.espaco ? 'atual' : ''}" data-acao="mudar-espaco" data-id="${esc(x.espaco)}"><div class="avatar cor" style="background:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'};--brilho:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'}80">${I.agenda || I.clientes}</div><div class="corpo"><div class="nome">${esc(nomeEsp(x))}</div><div class="sub">${x.espaco === Sinc.espaco ? 'agenda em uso' : 'mudar para esta agenda'}</div></div>${x.espaco === Sinc.espaco ? '<span class="pilula num">✓</span>' : I.seta_d}</button>`).join('') + '<div class="separador"></div>' : ''}
       ${op('clientes', I.clientes, 'Clientes', '#0a84ff', `<span class="pilula num">${E().clientes.length}</span>`)}
       ${op('servicos', I.servicos, 'Serviços', '#5e5ce6')}
       ${op('compras', I.carrinho, 'Compras', '#30b0c7', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}

@@ -18,10 +18,13 @@ const Sinc = (() => {
   const COM_ORDEM = ['barbeiros', 'servicos'];      // a ordem destas listas importa
   const LOCAIS = ['euSou', 'luzes'];                 // definições que ficam só neste telemóvel
   const PENDENTES = 'barbearia.pendentes.v1';
+  const ESPACO_LOCAL = 'barbearia.espaco.v1';      // o espaço (agenda) a que pertencem os dados deste telemóvel
 
   let cliente = null, sessao = null, canal = null, cb = {};
   let instantaneo = {};                              // "colecao/id" -> JSON do último estado conhecido no servidor
   let aEnviar = false, estadoLigacao = 'desligado';
+  let espaco = 'barbearia', nomeEspaco = '';        // o espaço (agenda) em uso: a barbearia, ou a agenda pessoal de alguém
+  let espacos = [];                                  // os espaços a que este login tem acesso
 
   const chave = (c, id) => `${c}/${id}`;
   const avisar = (e) => { estadoLigacao = e; if (cb.aoEstado) cb.aoEstado(e); };
@@ -55,10 +58,10 @@ const Sinc = (() => {
     const linhas = [];
     COLECOES.forEach((c) => (estado[c] || []).forEach((item, i) => {
       const dados = { ...item }; if (COM_ORDEM.includes(c)) dados.ordem = i;
-      linhas.push({ colecao: c, id: String(item.id), dados });
+      linhas.push({ espaco, colecao: c, id: String(item.id), dados });
     }));
     const def = { ...estado.definicoes }; LOCAIS.forEach((k) => delete def[k]);
-    linhas.push({ colecao: 'definicoes', id: 'geral', dados: def });
+    linhas.push({ espaco, colecao: 'definicoes', id: 'geral', dados: def });
     return linhas;
   }
   function estadoDeLinhas(linhas, estadoLocal) {
@@ -75,17 +78,49 @@ const Sinc = (() => {
   const mapaDe = (linhas) => { const m = {}; linhas.forEach((l) => { m[chave(l.colecao, l.id)] = JSON.stringify(l.dados); }); return m; };
 
   // --- arranque: descarregar tudo e ficar à escuta -------------------------
+  async function descobrirEspaco() {
+    espacos = [];
+    try {
+      const { data } = await cliente.from('membros').select('espaco,nome').eq('user_id', sessao.user.id).order('espaco');
+      if (data && data.length) espacos = data.map((x) => ({ espaco: x.espaco, nome: x.nome || '' }));
+    } catch (e) { /* sem tabela de membros: é tudo da barbearia */ }
+    if (!espacos.length) espacos = [{ espaco: 'barbearia', nome: '' }];
+    let anterior = null; try { anterior = localStorage.getItem(ESPACO_LOCAL); } catch (e) { /* ignora */ }
+    const escolhido = espacos.find((x) => x.espaco === anterior) || espacos.find((x) => x.espaco === 'barbearia') || espacos[0];
+    usarEspaco(escolhido, anterior);
+  }
+  function usarEspaco(esc, anterior) {
+    espaco = esc.espaco; nomeEspaco = esc.nome || '';
+    if (anterior && anterior !== espaco) {
+      // os dados no telemóvel são de outra agenda: não podem ir parar a esta
+      Dados.substituir(Dados.inicial()); escreverPendentes({ upserts: {}, apagar: {} }); instantaneo = {};
+    }
+    try { localStorage.setItem(ESPACO_LOCAL, espaco); } catch (e) { /* ignora */ }
+  }
+  // Mudar para outra agenda a que este login tem acesso (precisa de rede).
+  async function mudarEspaco(nomeDoEspaco) {
+    const esc = espacos.find((x) => x.espaco === nomeDoEspaco); if (!esc || esc.espaco === espaco) return false;
+    await enviarPendentes();
+    const p = lerPendentes(); if (Object.keys(p.upserts).length || Object.keys(p.apagar).length) throw new Error('Há alterações por enviar; tenta quando houver rede.');
+    pararTempoReal();
+    usarEspaco(esc, espaco);
+    await carregarRemoto();
+    ouvirTempoReal();
+    return true;
+  }
   async function arrancar() {
     if (!ativo || !sessao) return;
+    await descobrirEspaco();
     await carregarRemoto();
     ouvirTempoReal();
     enviarPendentes();
   }
   async function carregarRemoto() {
-    const { data, error } = await cliente.from('itens').select('colecao,id,dados');
+    const { data, error } = await cliente.from('itens').select('colecao,id,dados').eq('espaco', espaco);
     if (error) { avisar('sem-rede'); throw error; }
     if (data.length === 0) {
-      // base vazia: o primeiro telemóvel a entrar envia o que tem
+      // espaço vazio: o primeiro telemóvel a entrar envia o que tem (numa agenda pessoal, com o nome dela)
+      if (nomeEspaco) { Dados.estado.definicoes.nome = nomeEspaco; Dados.guardarLocal(); }
       instantaneo = {};
       await aoGuardar(Dados.estado);
       return;
@@ -128,8 +163,8 @@ const Sinc = (() => {
     if (!ups.length && !dels.length) return;
     aEnviar = true; avisar('a-enviar');
     try {
-      if (ups.length) { const { error } = await cliente.from('itens').upsert(ups, { onConflict: 'colecao,id' }); if (error) throw error; }
-      for (const d of dels) { const { error } = await cliente.from('itens').delete().eq('colecao', d.colecao).eq('id', d.id); if (error) throw error; }
+      if (ups.length) { const { error } = await cliente.from('itens').upsert(ups.map((l) => ({ ...l, espaco })), { onConflict: 'espaco,colecao,id' }); if (error) throw error; }
+      for (const d of dels) { const { error } = await cliente.from('itens').delete().eq('espaco', espaco).eq('colecao', d.colecao).eq('id', d.id); if (error) throw error; }
       // só limpamos o que enviámos (pode ter entrado mais entretanto)
       const q = lerPendentes(); ups.forEach((l) => { if (JSON.stringify(q.upserts[chave(l.colecao, l.id)]) === JSON.stringify(l)) delete q.upserts[chave(l.colecao, l.id)]; });
       dels.forEach((d) => delete q.apagar[chave(d.colecao, d.id)]);
@@ -147,13 +182,14 @@ const Sinc = (() => {
   function ouvirTempoReal() {
     pararTempoReal();
     canal = cliente.channel('itens-' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'itens' }, aplicarEvento)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'itens', filter: `espaco=eq.${espaco}` }, aplicarEvento)
       .subscribe((estado) => { if (estado === 'SUBSCRIBED') avisar('ao-vivo'); else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') avisar('sem-rede'); });
   }
   function pararTempoReal() { if (canal) { try { cliente.removeChannel(canal); } catch (e) { /* ignora */ } canal = null; } }
   function aplicarEvento(p) {
     const linha = p.eventType === 'DELETE' ? p.old : p.new;
     if (!linha || !linha.colecao) return;
+    if (linha.espaco && linha.espaco !== espaco) return;   // de outra agenda (não devia chegar, mas por via das dúvidas)
     const k = chave(linha.colecao, linha.id);
     const estado = Dados.estado;
     if (p.eventType === 'DELETE') {
@@ -176,6 +212,6 @@ const Sinc = (() => {
     if (cb.aoMudar) cb.aoMudar();
   }
 
-  return { ativo, iniciar, sessaoAtual, entrar, sair, emailSessao, arrancar, recarregar, aoGuardar, get estado() { return estadoLigacao; }, get temSessao() { return !!sessao; } };
+  return { ativo, iniciar, sessaoAtual, entrar, sair, emailSessao, arrancar, recarregar, aoGuardar, get estado() { return estadoLigacao; }, get temSessao() { return !!sessao; }, get espaco() { return espaco; }, get nomeEspaco() { return nomeEspaco; }, get espacos() { return espacos; }, mudarEspaco };
 })();
 window.Sinc = Sinc;   // dados.js procura-o em window
