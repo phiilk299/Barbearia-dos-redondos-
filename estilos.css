@@ -176,7 +176,7 @@ button.pilula { cursor: pointer; }
 .dia-nav .data strong { display: block; font-size: 22px; font-weight: 600; line-height: 1.15; }
 /* o número do dia no centro, fixo; o nome do dia encosta-lhe pela esquerda e o mês pela direita */
 .dia-nav .data strong span { font-size: inherit; color: inherit; font-weight: inherit; letter-spacing: normal; text-transform: none; }
-.dia-nav .data strong.tri { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; column-gap: 7px; }
+.dia-nav .data strong.tri { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; column-gap: 6px; font-size: 21px; }
 .dia-nav .data strong.tri .sem { text-align: right; white-space: nowrap; }
 .dia-nav .data strong.tri .mes { text-align: left; white-space: nowrap; }
 .dia-nav .data strong.tri .num { min-width: 30px; text-align: center; }
