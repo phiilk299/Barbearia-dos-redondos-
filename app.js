@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v30 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v31 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -622,9 +622,10 @@
         <div class="campo"><label>Barbeiro</label><div class="chips" id="m-barb">${barbs.map((b) => `<button type="button" class="chip ${b.id === m.barbeiroId ? 'ativo' : ''}" data-b="${b.id}"><span class="ponto" style="background:${b.cor}"></span>${esc(b.nome)}</button>`).join('')}</div></div>
         <div class="campo"><label for="m-serv">Serviço</label><select id="m-serv">${servs.map((s) => `<option value="${s.id}" ${s.id === m.servicoId ? 'selected' : ''}>${esc(s.nome)} · ${s.duracao} min · ${euros(s.preco)}</option>`).join('')}</select></div>
         <div class="linha-campos">
-          <div class="campo"><label for="m-data">Dia</label><input id="m-data" type="date" required value="${m.data}"></div>
+          <div class="campo"><label for="m-dia-btn">Dia</label><button type="button" class="campo-botao" id="m-dia-btn">${DIAS_C[dataObj(m.data).getDay()]}, ${dataBonita(m.data)}</button><input type="hidden" id="m-data" value="${m.data}"></div>
           <div class="campo"><label for="m-hora">Hora</label><select id="m-hora">${horas.map((t) => `<option value="${t}" ${t === m.inicio ? 'selected' : ''}>${hm(t)}</option>`).join('')}</select></div>
         </div>
+        <div id="m-cal" class="cal oculto"></div>
         ${existente ? '' : `<div class="linha-campos">
           <div class="campo"><label for="m-rep">Repetir</label><select id="m-rep"><option value="0">Não repete</option><option value="7">Todas as semanas</option><option value="14">De 2 em 2 semanas</option><option value="21">De 3 em 3 semanas</option><option value="28">De 4 em 4 semanas</option></select></div>
           <div class="campo" id="m-ate-campo" style="visibility:hidden"><label for="m-ate">Até</label><input id="m-ate" type="date" value="${fimDoMesSeguinte(m.data)}"></div>
@@ -654,8 +655,42 @@
         const b = ev.target.closest('[data-c]'); if (!b) return;
         if (b.dataset.c === 'novo') { clienteId = null; telCampo.style.display = ''; $('#m-tel', f).focus(); }
         else { clienteId = b.dataset.c; inCli.value = cliente(clienteId).nome; telCampo.style.display = 'none'; }
-        sug.classList.add('oculto'); verAviso();
+        sug.classList.add('oculto'); verAviso(); if (!cal.classList.contains('oculto')) desenharCal();
       };
+      // --- calendário com vários dias e os dias em que o cliente já vem ---
+      const dias = new Set([m.data]); let mesCal = m.data.slice(0, 7);
+      const btnDia = $('#m-dia-btn', f), cal = $('#m-cal', f), inData = $('#m-data', f);
+      const diasOrd = () => [...dias].sort();
+      const resumoDias = () => { const arr = diasOrd(); if (arr.length === 1) return `${DIAS_C[dataObj(arr[0]).getDay()]}, ${dataBonita(arr[0])}`; const nums = arr.slice(0, 4).map((x) => dataBonita(x)); return `${arr.length} dias: ${nums.join(', ')}${arr.length > 4 ? '…' : ''}`; };
+      function desenharCal() {
+        const [ano, mes1] = mesCal.split('-').map(Number); const mes = mes1 - 1;
+        const nDias = new Date(ano, mes + 1, 0).getDate(), desloc = (new Date(ano, mes, 1).getDay() + 6) % 7, hoje = Dados.hoje();
+        const doCliente = {}; if (clienteId) E().marcacoes.forEach((x) => { if (x.clienteId === clienteId && x.id !== m.id) (doCliente[x.data] = doCliente[x.data] || []).push(x); });
+        const cels = []; for (let i = 0; i < desloc; i++) cels.push('<span class="dia-mes fora"></span>');
+        for (let dia = 1; dia <= nDias; dia++) {
+          const iso = Dados.dataISO(new Date(ano, mes, dia)); const dow = new Date(ano, mes, dia).getDay();
+          const cls = ['dia-mes', dias.has(iso) ? 'sel' : '', iso === hoje ? 'hoje' : '', E().definicoes.diasFechados.includes(dow) ? 'fechado' : '', Dados.feriado(iso) ? 'feriado' : '', iso < hoje ? 'passado' : '', doCliente[iso] ? 'cliente' : ''].filter(Boolean).join(' ');
+          cels.push(`<button type="button" class="${cls}" data-d="${iso}" aria-label="${dia}${doCliente[iso] ? ', o cliente já vem às ' + hm(doCliente[iso][0].inicio) : ''}"><span class="num">${dia}</span>${doCliente[iso] ? `<span class="qtd">${hm(doCliente[iso][0].inicio)}</span>` : ''}</button>`);
+        }
+        const nomeCli = clienteId && cliente(clienteId) ? cliente(clienteId).nome : '';
+        const proximas = clienteId ? E().marcacoes.filter((x) => x.clienteId === clienteId && x.id !== m.id && x.data >= hoje).sort((p, q) => (p.data + hm(p.inicio)).localeCompare(q.data + hm(q.inicio))).slice(0, 6) : [];
+        cal.innerHTML = `<div class="cal-nav"><button type="button" class="botao-icone" data-cal="-1" aria-label="Mês anterior">${I.seta_e}</button><strong>${MESES_L[mes]} ${ano}</strong><button type="button" class="botao-icone" data-cal="1" aria-label="Mês seguinte">${I.seta_d}</button></div>
+          <div class="mes-sem">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((s) => `<span>${s}</span>`).join('')}</div>
+          <div class="mes-grelha">${cels.join('')}</div>
+          <div class="cal-cliente">${clienteId ? (proximas.length ? `<b>${esc(nomeCli)}</b> já vem: ${proximas.map((x) => `${dataBonita(x.data)} às ${hm(x.inicio)}`).join(' · ')}` : `<b>${esc(nomeCli)}</b> não tem mais marcações. Os dias dele ficariam a verde.`) : 'Escolhe o cliente e os dias em que ele já vem ficam a verde.'}</div>
+          ${existente ? '' : '<div class="cal-dica">Toca em vários dias para marcar todos de uma vez</div>'}`;
+      }
+      cal.onclick = (ev) => {
+        const nav = ev.target.closest('[data-cal]'); const dd = ev.target.closest('[data-d]');
+        if (nav) { const [ano, mes1] = mesCal.split('-').map(Number); const n = new Date(ano, mes1 - 1 + Number(nav.dataset.cal), 1); mesCal = `${n.getFullYear()}-${Dados.pad(n.getMonth() + 1)}`; desenharCal(); return; }
+        if (!dd) return;
+        const iso = dd.dataset.d;
+        if (existente) dias.clear(), dias.add(iso);
+        else if (dias.has(iso)) { if (dias.size > 1) dias.delete(iso); }
+        else dias.add(iso);
+        inData.value = diasOrd()[0]; btnDia.textContent = resumoDias(); desenharCal(); verAviso();
+      };
+      btnDia.onclick = () => { cal.classList.toggle('oculto'); if (!cal.classList.contains('oculto')) { mesCal = diasOrd()[0].slice(0, 7); desenharCal(); setTimeout(() => cal.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); } };
       $('#m-barb', f).onclick = (ev) => { const b = ev.target.closest('[data-b]'); if (!b) return; m.barbeiroId = b.dataset.b; f.querySelectorAll('#m-barb .chip').forEach((x) => x.classList.toggle('ativo', x === b)); verAviso(); };
       $('#m-serv', f).onchange = () => { const s = servico($('#m-serv').value); if (s) $('#m-dur').value = s.duracao; verAviso(); };
       ['#m-data', '#m-hora', '#m-dur'].forEach((sel) => { $(sel, f).onchange = verAviso; });
@@ -670,7 +705,9 @@
         let html = '';
         if (E().definicoes.diasFechados.includes(dia)) html += `<div class="aviso-caixa">${DIAS[dia]} está marcado como dia fechado.</div>`;
         const fer = Dados.feriado(x.data); if (fer) html += `<div class="aviso-caixa">${dataBonita(x.data)} é feriado (${esc(fer)}).</div>`;
-        if (c.length) html += `<div class="aviso-caixa">${(barbeiro(x.barbeiroId) || {}).nome || 'Este barbeiro'} já tem ${c.map((o) => `${esc(nomeCliente(o))} às ${hm(o.inicio)}`).join(', ')} nessa altura. Podes marcar na mesma.</div>`;
+        const outrosDias = typeof dias !== 'undefined' ? [...dias].filter((dd) => dd !== x.data) : [];
+        outrosDias.forEach((dd) => conflitos({ ...x, data: dd }).forEach((o) => c.push({ ...o, _dia: dd })));
+        if (c.length) html += `<div class="aviso-caixa">${(barbeiro(x.barbeiroId) || {}).nome || 'Este barbeiro'} já tem ${c.map((o) => `${esc(nomeCliente(o))} às ${hm(o.inicio)}${o._dia ? ' (' + dataBonita(o._dia) + ')' : ''}`).join(', ')} nessa altura. Podes marcar na mesma.</div>`;
         av.innerHTML = html;
       }
       verAviso();
@@ -689,11 +726,12 @@
         else {
           const passo = selRep ? Number(selRep.value) : 0;
           const ate = passo ? ($('#m-ate', f).value || x.data) : x.data;
-          if (passo && ate > x.data) {
-            // uma série: a mesma hora, de N em N semanas, até à data escolhida (máx. 60)
-            const serieId = Dados.id(); criadas = 0;
-            for (let dia = x.data; dia <= ate && criadas < 60; dia = Dados.somaDias(dia, passo)) { E().marcacoes.push({ ...x, id: Dados.id(), data: dia, serieId }); criadas++; }
-          } else { x.id = Dados.id(); E().marcacoes.push(x); }
+          // todos os dias escolhidos no calendário; com "Repetir", cada um repete-se até à data
+          const datas = new Set();
+          diasOrd().forEach((d0) => { if (passo && ate > d0) { for (let dia = d0; dia <= ate && datas.size < 60; dia = Dados.somaDias(dia, passo)) datas.add(dia); } else datas.add(d0); });
+          const lista = [...datas].sort(); criadas = lista.length;
+          if (lista.length > 1) { const serieId = Dados.id(); lista.forEach((dia) => E().marcacoes.push({ ...x, id: Dados.id(), data: dia, serieId })); x.data = lista[0]; }
+          else { x.id = Dados.id(); x.data = lista[0]; E().marcacoes.push(x); }
         }
         Dados.guardar(); fecharFolha();
         toast(existente ? 'Marcação guardada' : criadas > 1 ? `Marcado: ${nome}, ${criadas} vezes às ${hm(x.inicio)}` : `Marcado: ${nome} às ${hm(x.inicio)}`);
