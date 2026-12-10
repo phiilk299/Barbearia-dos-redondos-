@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v34 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v35 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -913,7 +913,7 @@
     const varias = Sinc.ativo && Sinc.espacos.length > 1;
     const nomeEsp = (x) => x.nome || (x.espaco === 'barbearia' ? 'Barbearia dos Redondos' : x.espaco);
     abrirFolha('Menu', `<div class="lista">
-      ${varias ? Sinc.espacos.map((x) => `<button class="item ${x.espaco === Sinc.espaco ? 'atual' : ''}" data-acao="mudar-espaco" data-id="${esc(x.espaco)}"><div class="avatar cor" style="background:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'};--brilho:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'}80">${I.agenda || I.clientes}</div><div class="corpo"><div class="nome">${esc(nomeEsp(x))}</div><div class="sub">${x.espaco === Sinc.espaco ? 'agenda em uso' : 'mudar para esta agenda'}</div></div>${x.espaco === Sinc.espaco ? '<span class="pilula num">✓</span>' : I.seta_d}</button>`).join('') + '<div class="separador"></div>' : ''}
+      ${varias ? Sinc.espacos.map((x) => `<button class="item ${x.espaco === Sinc.espaco ? 'atual' : ''}" data-acao="mudar-espaco" data-id="${esc(x.espaco)}"><div class="avatar cor" style="background:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'};--brilho:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'}80">${I.agenda || I.clientes}</div><div class="corpo"><div class="nome">${esc(nomeEsp(x))}</div><div class="sub">${x.espaco === Sinc.espaco ? 'agenda em uso' : 'mudar de agenda'}</div></div>${x.espaco === Sinc.espaco ? '<span class="pilula num">✓</span>' : I.seta_d}</button>`).join('') + '<div class="separador"></div>' : ''}
       ${op('clientes', I.clientes, 'Clientes', '#0a84ff', `<span class="pilula num">${E().clientes.length}</span>`)}
       ${op('servicos', I.servicos, 'Serviços', '#5e5ce6')}
       ${op('compras', I.carrinho, 'Compras', '#30b0c7', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
