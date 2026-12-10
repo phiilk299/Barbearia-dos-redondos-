@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <title>Agenda Barbearia dos Redondos</title>
+  <meta name="claude:search" content="Agenda de uma barbearia com três barbeiros, feita para o telemóvel e instalável como app. Mostra o dia a correr em colunas por barbeiro com o nome dos clientes e as horas dos cortes, e deixa marcar um corte tocando num espaço livre. Tem ainda clientes, serviços com preços, lista de compras, stock e coisas em falta. Parece uma agenda de salão ou de marcações, em fundo escuro com cor de latão.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2027">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Barbearia">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icones/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topo">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>Barbearia</h1>
+    </header>
+    <main id="ecra" aria-live="polite"></main>
+    <nav class="nav-fundo" aria-label="Menu principal"></nav>
+    <button id="fab" aria-label="Marcar corte"></button>
+  </div>
+  <div id="folha" aria-hidden="false"></div>
+  <div id="dialogo"></div>
+  <div id="toast" role="status"></div>
+  <script src="./dados.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

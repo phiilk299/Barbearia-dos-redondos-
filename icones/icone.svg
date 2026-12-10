@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1d2027"/>
+  <rect x="40" y="40" width="432" height="432" rx="88" fill="none" stroke="#d2a95a" stroke-width="10"/>
+  <g transform="translate(256 256)">
+    <!-- poste de barbeiro estilizado -->
+    <rect x="-46" y="-150" width="92" height="300" rx="46" fill="#f3eee5"/>
+    <clipPath id="c"><rect x="-46" y="-150" width="92" height="300" rx="46"/></clipPath>
+    <g clip-path="url(#c)" stroke-width="26" fill="none">
+      <path d="M-80 -120 L80 -40 M-80 -60 L80 20 M-80 0 L80 80 M-80 60 L80 140 M-80 120 L80 200" stroke="#d2a95a"/>
+      <path d="M-80 -90 L80 -10 M-80 -30 L80 50 M-80 30 L80 110 M-80 90 L80 170 M-80 -150 L80 -70" stroke="#5aa9d2"/>
+    </g>
+    <rect x="-66" y="-182" width="132" height="40" rx="20" fill="#d2a95a"/>
+    <rect x="-66" y="142" width="132" height="40" rx="20" fill="#d2a95a"/>
+  </g>
+</svg>

@@ -1,0 +1,739 @@
+// ============================================================================
+// FICHEIRO: app.js — A APP DA AGENDA (ecrãs, marcações, menus)
+// ============================================================================
+// Como está organizado:
+//   1) ajudas (datas, texto, ícones)
+//   2) folha (o painel que sobe do fundo), diálogo e toast
+//   3) os ecrãs: Agenda, Clientes, Serviços, Compras, Stock, Em falta, Definições
+//   4) o formulário de marcar / editar marcação
+//   5) arranque (navegação, relógio, instalação)
+// Os dados vivem em dados.js (Dados.estado). Depois de mexer neles chama-se
+// Dados.guardar() e a app redesenha o ecrã atual.
+// ============================================================================
+
+(() => {
+  const E = () => Dados.estado;
+  const $ = (sel, raiz = document) => raiz.querySelector(sel);
+  const ui = { pagina: 'agenda', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
+
+  // ---------------------------------------------------------------- 1) ajudas
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hm = (min) => `${Dados.pad(Math.floor(min / 60))}:${Dados.pad(min % 60)}`;
+  const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const DIAS_C = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const dataObj = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+  const dataBonita = (iso) => { const d = dataObj(iso); return `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
+  const diaSemana = (iso) => DIAS[dataObj(iso).getDay()];
+  const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const euros = (n) => (Number(n) || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
+  const iniciais = (nome) => nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase();
+  const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const porId = (lista, id) => lista.find((x) => x.id === id);
+  const barbeiro = (id) => porId(E().barbeiros, id);
+  const servico = (id) => porId(E().servicos, id);
+  const cliente = (id) => porId(E().clientes, id);
+  const barbeirosAtivos = () => E().barbeiros.filter((b) => b.ativo !== false);
+  const nomeCliente = (m) => (cliente(m.clienteId) || {}).nome || m.clienteNome || 'Cliente';
+  const nomeServico = (m) => (servico(m.servicoId) || {}).nome || 'Serviço';
+
+  const I = {
+    agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    servicos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+    mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+    mais_: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    seta_e: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+    seta_d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+    lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    fechar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    carrinho: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    caixa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12"/></svg>',
+    alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    def: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    tesoura: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+    lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  };
+
+  // ------------------------------------------- 2) folha, diálogo, toast
+  const folha = $('#folha');
+  function abrirFolha(titulo, html, aoAbrir) {
+    folha.innerHTML = `<div class="fundo" data-acao="fechar-folha"></div>
+      <div class="caixa" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
+        <div class="pega"></div>
+        <div class="cab"><h2>${esc(titulo)}</h2><button class="botao-icone" data-acao="fechar-folha" aria-label="Fechar">${I.fechar}</button></div>
+        <div class="conteudo">${html}</div>
+      </div>`;
+    folha.classList.add('aberta');
+    if (aoAbrir) aoAbrir(folha);
+  }
+  function fecharFolha() { folha.classList.remove('aberta'); folha.innerHTML = ''; }
+
+  const dialogoEl = $('#dialogo');
+  function dialogo({ titulo, texto, botoes }) {
+    return new Promise((resolve) => {
+      dialogoEl.innerHTML = `<div class="caixa" role="alertdialog"><h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ''}
+        <div class="acoes">${botoes.map((b, i) => `<button class="botao ${b.classe || ''}" data-i="${i}">${esc(b.texto)}</button>`).join('')}</div></div>`;
+      dialogoEl.classList.add('aberto');
+      dialogoEl.onclick = (ev) => {
+        const b = ev.target.closest('button[data-i]');
+        if (!b && ev.target !== dialogoEl) return;
+        dialogoEl.classList.remove('aberto'); dialogoEl.innerHTML = '';
+        resolve(b ? botoes[Number(b.dataset.i)].valor : null);
+      };
+    });
+  }
+  const confirmar = (titulo, texto, textoSim = 'Sim', perigo = false) =>
+    dialogo({ titulo, texto, botoes: [{ texto: 'Cancelar', valor: false }, { texto: textoSim, valor: true, classe: perigo ? 'perigo' : 'primario' }] });
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('ver');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('ver'), 2200);
+  }
+
+  // ------------------------------------------- 3) ecrãs
+  const ecra = $('#ecra');
+  function desenhar() {
+    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes };
+    ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
+    document.querySelectorAll('.nav-fundo button').forEach((b) => {
+      const p = b.dataset.pagina;
+      b.classList.toggle('ativo', p === ui.pagina || (p === 'mais' && ['compras', 'stock', 'falta', 'definicoes'].includes(ui.pagina)));
+    });
+    const falta = contarEmFalta();
+    const badge = $('.nav-fundo [data-pagina="mais"] .badge');
+    badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
+    desenharTopo();
+    $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
+    if (ui.pagina === 'agenda') rolarParaAgora();
+  }
+  function desenharTopo() {
+    const d = E().definicoes;
+    $('.topo h1').innerHTML = `${esc(d.nome)}<span class="sub">${ui.pagina === 'agenda' ? 'Agenda' : tituloPagina()}</span>`;
+    const logo = $('.topo .logo');
+    logo.innerHTML = d.logo ? `<img src="${d.logo}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`;
+  }
+  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições' }[ui.pagina] || '');
+  function ir(pagina) { ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
+
+  // --- Agenda ---------------------------------------------------------------
+  const marcacoesDoDia = (data) => E().marcacoes.filter((m) => m.data === data).sort((a, b) => a.inicio - b.inicio);
+  function ecraAgenda() {
+    const d = E().definicoes;
+    const data = ui.data, hoje = Dados.hoje();
+    const dia = dataObj(data).getDay();
+    const fechado = d.diasFechados.includes(dia);
+    const todas = marcacoesDoDia(data);
+    const barbs = barbeirosAtivos();
+    const visiveis = ui.filtro === 'todos' ? barbs : barbs.filter((b) => b.id === ui.filtro);
+    const feitas = todas.filter((m) => m.estado === 'feito').length;
+    const porVir = todas.filter((m) => m.estado === 'marcado' && (data > hoje || (data === hoje && m.inicio + m.duracao > agoraMin())));
+    const proximo = data === hoje ? porVir[0] : null;
+    const totalEur = todas.filter((m) => m.estado === 'feito').reduce((s, m) => s + ((servico(m.servicoId) || {}).preco || 0), 0);
+    const slots = (d.fecho - d.abertura) / 15;
+    const altura = `calc(var(--alt-slot) * ${slots})`;
+    const horas = [];
+    for (let h = Math.ceil(d.abertura / 60); h * 60 <= d.fecho; h++) horas.push(h);
+    const posicao = (min) => `calc(var(--alt-slot) * ${(min - d.abertura) / 15})`;
+
+    const etiqueta = data === hoje ? '<span class="hoje-tag">Hoje</span>' : data === Dados.somaDias(hoje, 1) ? 'Amanhã' : data === Dados.somaDias(hoje, -1) ? 'Ontem' : diaSemana(data);
+
+    return `
+      <div class="dia-nav">
+        <button class="botao-icone" data-acao="dia" data-n="-1" aria-label="Dia anterior">${I.seta_e}</button>
+        <div class="data"><button data-acao="escolher-data"><strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${etiqueta}${fechado ? ' · fechado' : ''}</span></button></div>
+        <button class="botao-icone" data-acao="dia" data-n="1" aria-label="Dia seguinte">${I.seta_d}</button>
+        <button class="botao-icone ${data === hoje ? 'ativo' : ''}" data-acao="hoje" aria-label="Ir para hoje" title="Hoje"><span style="font-family:var(--fonte-titulo);font-size:13px">HOJE</span></button>
+      </div>
+      <div class="resumo">
+        <div><strong class="num">${todas.length}</strong> marcações</div>
+        <div><strong class="num">${feitas}</strong> feitas · <strong class="num">${euros(totalEur)}</strong></div>
+        ${proximo ? `<div>Próximo <strong class="num">${hm(proximo.inicio)}</strong> ${esc(nomeCliente(proximo))} <span style="color:${(barbeiro(proximo.barbeiroId) || {}).cor}">● ${esc((barbeiro(proximo.barbeiroId) || {}).nome || '')}</span></div>` : ''}
+      </div>
+      <div class="pagina" style="padding-top:0;padding-bottom:4px">
+        <div class="chips">
+          <button class="chip ${ui.filtro === 'todos' ? 'ativo' : ''}" data-acao="filtro" data-id="todos">Todos</button>
+          ${barbs.map((b) => `<button class="chip ${ui.filtro === b.id ? 'ativo' : ''}" data-acao="filtro" data-id="${b.id}"><span class="ponto" style="background:${b.cor}"></span>${esc(b.nome)}${d.euSou === b.id ? ' (eu)' : ''}</button>`).join('')}
+        </div>
+      </div>
+      ${barbs.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.<br>Adiciona-os em <button class="botao pequeno" data-acao="ir" data-pagina="definicoes" style="margin-top:8px">Definições</button></div></div>` : `
+      <div class="agenda">
+        <div class="cabecalho-colunas">
+          ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<div class="col" style="border-color:${b.cor}">${esc(b.nome)}<small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></div>`; }).join('')}
+        </div>
+        <div class="grelha" style="height:${altura}">
+          <div class="horas">${horas.map((h) => `<div style="top:${posicao(h * 60)}">${Dados.pad(h)}:00</div>`).join('')}</div>
+          <div class="colunas">
+            ${visiveis.map((b) => `<div class="coluna ${fechado ? 'fechado' : ''}" data-acao="coluna" data-id="${b.id}">
+              ${todas.filter((m) => m.barbeiroId === b.id).map((m) => {
+                const passado = data < hoje || (data === hoje && m.inicio + m.duracao < agoraMin());
+                return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''}" style="--cor:${b.cor};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px)" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
+                  <span class="n">${hm(m.inicio)} ${esc(nomeCliente(m))}</span>
+                  ${m.duracao >= 20 ? `<span class="s">${esc(nomeServico(m))}${m.nota ? ' · ' + esc(m.nota) : ''}</span>` : ''}
+                </button>`;
+              }).join('')}
+            </div>`).join('')}
+          </div>
+          ${data === hoje && agoraMin() >= d.abertura && agoraMin() <= d.fecho ? `<div class="agora" id="linha-agora" style="top:${posicao(agoraMin())}"></div>` : ''}
+        </div>
+        <p class="vazio" style="padding:14px;font-size:13px">Toca num espaço livre para marcar à hora certa. Toca numa marcação para ver, editar ou dar como feita.</p>
+      </div>`}`;
+  }
+  function rolarParaAgora() {
+    const linha = $('#linha-agora');
+    if (linha && !ui.jaRolou) { ui.jaRolou = true; setTimeout(() => linha.scrollIntoView({ block: 'center' }), 50); }
+  }
+
+  // --- Clientes --------------------------------------------------------------
+  function visitasDe(clienteId) {
+    return E().marcacoes.filter((m) => m.clienteId === clienteId).sort((a, b) => (b.data + hm(b.inicio)).localeCompare(a.data + hm(a.inicio)));
+  }
+  function ecraClientes() {
+    const q = normal(ui.pesquisa);
+    const lista = E().clientes.filter((c) => !q || normal(c.nome).includes(q) || (c.telefone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} no total</span></div>
+      <div class="pesquisa">${I.lupa}<input id="pesq-clientes" type="search" placeholder="Nome ou telefone" value="${esc(ui.pesquisa)}" autocomplete="off"></div>
+      <div class="lista">
+        ${lista.length === 0 ? `<div class="vazio">${I.clientes}<div>${q ? 'Nenhum cliente com esse nome.' : 'Ainda sem clientes.'}</div>${q ? `<button class="botao" style="margin-top:10px" data-acao="novo-cliente" data-nome="${esc(ui.pesquisa)}">Criar “${esc(ui.pesquisa)}”</button>` : ''}</div>` : ''}
+        ${lista.map((c) => {
+          const v = visitasDe(c.id); const feitas = v.filter((m) => m.estado === 'feito'); const ultima = feitas[0];
+          const prox = v.filter((m) => m.estado === 'marcado' && m.data >= Dados.hoje()).slice(-1)[0];
+          return `<button class="item" data-acao="abrir-cliente" data-id="${c.id}">
+            <div class="avatar">${esc(iniciais(c.nome))}</div>
+            <div class="corpo"><div class="nome">${esc(c.nome)}</div><div class="det">${esc(c.telefone || 'sem telefone')}${ultima ? ` · último corte ${dataBonita(ultima.data)}` : ''}</div></div>
+            <div class="dir">${prox ? `<span class="pilula bom">${dataBonita(prox.data)} ${hm(prox.inicio)}</span>` : `<span class="pilula num">${feitas.length} corte${feitas.length === 1 ? '' : 's'}</span>`}</div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  function abrirCliente(id) {
+    const c = cliente(id); if (!c) return;
+    const v = visitasDe(id);
+    abrirFolha(c.nome, `
+      <dl class="detalhe-grelha">
+        <dt>Telefone</dt><dd>${c.telefone ? `<a href="tel:${esc(c.telefone.replace(/\s/g, ''))}">${esc(c.telefone)}</a>` : '—'}</dd>
+        <dt>Notas</dt><dd>${esc(c.notas || '—')}</dd>
+        <dt>Cliente desde</dt><dd>${c.criadoEm ? dataBonita(c.criadoEm) : '—'}</dd>
+      </dl>
+      <div class="acoes" style="margin-bottom:14px">
+        <button class="botao primario" data-acao="marcar" data-cliente="${c.id}">${I.mais_} Marcar</button>
+        <button class="botao" data-acao="editar-cliente" data-id="${c.id}">Editar</button>
+        <button class="botao perigo" data-acao="apagar-cliente" data-id="${c.id}" aria-label="Apagar">${I.lixo}</button>
+      </div>
+      <div class="sec-titulo">Histórico (${v.length})</div>
+      <div class="lista">${v.length === 0 ? '<div class="vazio">Sem marcações.</div>' : v.slice(0, 30).map((m) => {
+        const b = barbeiro(m.barbeiroId) || {};
+        return `<button class="item" data-acao="abrir-marcacao" data-id="${m.id}"><div class="corpo"><div class="nome">${dataBonita(m.data)} · ${hm(m.inicio)}</div><div class="det">${esc(nomeServico(m))} · <span style="color:${b.cor}">●</span> ${esc(b.nome || 'sem barbeiro')}</div></div><div class="dir">${pilulaEstado(m)}</div></button>`;
+      }).join('')}</div>`);
+  }
+  const pilulaEstado = (m) => ({ marcado: '<span class="pilula">Marcado</span>', chegou: '<span class="pilula bom">Chegou</span>', feito: '<span class="pilula bom">Feito</span>', faltou: '<span class="pilula mau">Faltou</span>' }[m.estado] || '');
+  function formCliente(c) {
+    const novo = !c; c = c || { nome: ui.pesquisa || '', telefone: '', notas: '' };
+    abrirFolha(novo ? 'Novo cliente' : 'Editar cliente', `
+      <form id="f-cliente">
+        <div class="campo"><label for="c-nome">Nome</label><input id="c-nome" required value="${esc(c.nome)}" autocomplete="off"></div>
+        <div class="campo"><label for="c-tel">Telefone</label><input id="c-tel" type="tel" value="${esc(c.telefone || '')}" inputmode="tel"></div>
+        <div class="campo"><label for="c-notas">Notas (como gosta do corte, etc.)</label><textarea id="c-notas">${esc(c.notas || '')}</textarea></div>
+        <div class="acoes"><button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
+      </form>`, (f) => {
+      $('#f-cliente', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const dados = { nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value.trim(), notas: $('#c-notas').value.trim() };
+        if (!dados.nome) return;
+        if (novo) E().clientes.push({ id: Dados.id(), criadoEm: Dados.hoje(), ...dados });
+        else Object.assign(cliente(c.id), dados);
+        Dados.guardar(); fecharFolha(); toast('Cliente guardado'); desenhar();
+      };
+      setTimeout(() => $('#c-nome').focus(), 100);
+    });
+  }
+  async function apagarCliente(id) {
+    const c = cliente(id); if (!c) return;
+    const n = E().marcacoes.filter((m) => m.clienteId === id).length;
+    if (!await confirmar(`Apagar ${c.nome}?`, n ? `As ${n} marcações dele ficam na agenda, só com o nome.` : '', 'Apagar', true)) return;
+    E().marcacoes.forEach((m) => { if (m.clienteId === id) { m.clienteNome = c.nome; m.clienteId = null; } });
+    E().clientes = E().clientes.filter((x) => x.id !== id);
+    Dados.guardar(); fecharFolha(); desenhar();
+  }
+
+  // --- Serviços --------------------------------------------------------------
+  function ecraServicos() {
+    const lista = E().servicos;
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Serviços</h2><button class="botao pequeno primario" data-acao="editar-servico">${I.mais_} Novo</button></div>
+      <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.servicos}<div>Sem serviços. Cria o primeiro.</div></div>` : lista.map((s) => `
+        <button class="item ${s.ativo === false ? 'riscado' : ''}" data-acao="editar-servico" data-id="${s.id}">
+          <div class="avatar">${I.tesoura}</div>
+          <div class="corpo"><div class="nome">${esc(s.nome)}</div><div class="det">${s.duracao} min${s.ativo === false ? ' · desativado' : ''}</div></div>
+          <div class="dir"><strong class="num">${euros(s.preco)}</strong></div>
+        </button>`).join('')}</div>
+    </div>`;
+  }
+  function formServico(s) {
+    const novo = !s; s = s || { nome: '', duracao: 30, preco: 10, ativo: true };
+    abrirFolha(novo ? 'Novo serviço' : 'Editar serviço', `
+      <form id="f-servico">
+        <div class="campo"><label for="s-nome">Nome</label><input id="s-nome" required value="${esc(s.nome)}"></div>
+        <div class="linha-campos">
+          <div class="campo"><label for="s-dur">Duração (min)</label><input id="s-dur" type="number" min="5" step="5" required value="${s.duracao}" inputmode="numeric"></div>
+          <div class="campo"><label for="s-preco">Preço (€)</label><input id="s-preco" type="number" min="0" step="0.5" required value="${s.preco}" inputmode="decimal"></div>
+        </div>
+        ${novo ? '' : `<div class="campo"><label><input type="checkbox" id="s-ativo" ${s.ativo !== false ? 'checked' : ''}> Disponível para marcar</label></div>`}
+        <div class="acoes">${novo ? '' : `<button type="button" class="botao perigo" data-acao="apagar-servico" data-id="${s.id}">${I.lixo}</button>`}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
+      </form>`, (f) => {
+      $('#f-servico', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const dados = { nome: $('#s-nome').value.trim(), duracao: Math.max(5, Number($('#s-dur').value) || 30), preco: Number($('#s-preco').value) || 0 };
+        if (!dados.nome) return;
+        if (novo) E().servicos.push({ id: Dados.id(), ativo: true, ...dados });
+        else Object.assign(servico(s.id), dados, { ativo: $('#s-ativo').checked });
+        Dados.guardar(); fecharFolha(); desenhar();
+      };
+    });
+  }
+  async function apagarServico(id) {
+    const s = servico(id); if (!s) return;
+    if (!await confirmar(`Apagar “${s.nome}”?`, 'As marcações antigas mantêm-se.', 'Apagar', true)) return;
+    E().servicos = E().servicos.filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar();
+  }
+
+  // --- Compras ---------------------------------------------------------------
+  function ecraCompras() {
+    const porFazer = E().compras.filter((c) => !c.feito), feitas = E().compras.filter((c) => c.feito);
+    const item = (c) => `<div class="item"><button class="botao-icone ${c.feito ? 'ativo' : ''}" data-acao="compra-toggle" data-id="${c.id}" aria-label="${c.feito ? 'Marcar por comprar' : 'Marcar comprado'}">${c.feito ? I.check : ''}</button>
+      <div class="corpo ${c.feito ? 'riscado' : ''}"><div class="nome" ${c.feito ? 'style="text-decoration:line-through;color:var(--texto-2)"' : ''}>${esc(c.nome)}</div>${c.nota ? `<div class="det">${esc(c.nota)}</div>` : ''}</div>
+      <button class="botao-icone" data-acao="compra-apagar" data-id="${c.id}" aria-label="Remover">${I.lixo}</button></div>`;
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Compras</h2><span class="meta">${porFazer.length} por comprar</span></div>
+      <form id="f-compra" class="pesquisa" style="padding-right:4px">${I.carrinho}<input id="compra-nome" placeholder="Adicionar à lista (ex.: pomada, 3 un)" autocomplete="off"><button class="botao pequeno primario" type="submit">Adicionar</button></form>
+      <div class="lista">${porFazer.length === 0 ? `<div class="vazio">${I.carrinho}<div>Nada para comprar.</div></div>` : porFazer.map(item).join('')}</div>
+      ${feitas.length ? `<div class="sec-titulo">Compradas</div><div class="lista">${feitas.map(item).join('')}</div><button class="botao largo" style="margin-top:10px" data-acao="compras-limpar">Limpar compradas</button>` : ''}
+    </div>`;
+  }
+
+  // --- Stock -----------------------------------------------------------------
+  const emFaltaStock = () => E().stock.filter((p) => p.quantidade <= p.minimo);
+  const contarEmFalta = () => emFaltaStock().length + E().faltas.length;
+  function ecraStock() {
+    const q = normal(ui.pesquisaStock);
+    const lista = E().stock.filter((p) => !q || normal(p.nome).includes(q)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Stock</h2><button class="botao pequeno primario" data-acao="editar-produto">${I.mais_} Produto</button></div>
+      <div class="pesquisa">${I.lupa}<input id="pesq-stock" type="search" placeholder="Procurar produto" value="${esc(ui.pesquisaStock)}" autocomplete="off"></div>
+      <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.caixa}<div>Sem produtos.</div></div>` : lista.map((p) => `
+        <div class="item">
+          <button class="corpo" data-acao="editar-produto" data-id="${p.id}" style="text-align:left;color:inherit"><div class="nome">${esc(p.nome)}</div><div class="det">mínimo ${p.minimo} ${esc(p.unidade || '')} ${p.quantidade <= p.minimo ? '<span class="pilula mau">em falta</span>' : ''}</div></button>
+          <div class="contador"><button data-acao="stock-mais" data-id="${p.id}" data-n="-1" aria-label="Menos um">−</button><span class="num">${p.quantidade}</span><button data-acao="stock-mais" data-id="${p.id}" data-n="1" aria-label="Mais um">+</button></div>
+        </div>`).join('')}</div>
+    </div>`;
+  }
+  function formProduto(p) {
+    const novo = !p; p = p || { nome: '', quantidade: 0, minimo: 1, unidade: 'un' };
+    abrirFolha(novo ? 'Novo produto' : 'Editar produto', `
+      <form id="f-produto">
+        <div class="campo"><label for="p-nome">Nome</label><input id="p-nome" required value="${esc(p.nome)}"></div>
+        <div class="linha-campos">
+          <div class="campo"><label for="p-qtd">Quantidade atual</label><input id="p-qtd" type="number" min="0" required value="${p.quantidade}" inputmode="numeric"></div>
+          <div class="campo"><label for="p-min">Avisar quando ≤</label><input id="p-min" type="number" min="0" required value="${p.minimo}" inputmode="numeric"></div>
+        </div>
+        <div class="campo"><label for="p-un">Unidade</label><input id="p-un" value="${esc(p.unidade || '')}" placeholder="un, cx, rolo, L"></div>
+        <div class="acoes">${novo ? '' : `<button type="button" class="botao perigo" data-acao="apagar-produto" data-id="${p.id}">${I.lixo}</button>`}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
+      </form>`, (f) => {
+      $('#f-produto', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const dados = { nome: $('#p-nome').value.trim(), quantidade: Math.max(0, Number($('#p-qtd').value) || 0), minimo: Math.max(0, Number($('#p-min').value) || 0), unidade: $('#p-un').value.trim() };
+        if (!dados.nome) return;
+        if (novo) E().stock.push({ id: Dados.id(), ...dados }); else Object.assign(porId(E().stock, p.id), dados);
+        Dados.guardar(); fecharFolha(); desenhar();
+      };
+    });
+  }
+
+  // --- Em falta ----------------------------------------------------------------
+  function ecraFalta() {
+    const st = emFaltaStock();
+    const jaNasCompras = (nome) => E().compras.some((c) => !c.feito && normal(c.nome) === normal(nome));
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Em falta</h2><span class="meta">${contarEmFalta()} coisas</span></div>
+      <form id="f-falta" class="pesquisa" style="padding-right:4px">${I.alerta}<input id="falta-nome" placeholder="Falta algo? (ex.: lâmpada, cadeira 2 avariada)" autocomplete="off"><button class="botao pequeno primario" type="submit">Anotar</button></form>
+      <div class="sec-titulo">Stock abaixo do mínimo</div>
+      <div class="lista">${st.length === 0 ? '<div class="vazio">Stock em dia.</div>' : st.map((p) => `
+        <div class="item"><div class="corpo"><div class="nome">${esc(p.nome)}</div><div class="det">tem ${p.quantidade}, mínimo ${p.minimo}</div></div>
+        ${jaNasCompras(p.nome) ? '<span class="pilula bom">nas compras</span>' : `<button class="botao pequeno" data-acao="falta-para-compras" data-nome="${esc(p.nome)}" data-nota="${esc(`repor até ${Math.max(p.minimo * 2, p.minimo + 1)} ${p.unidade || ''}`.trim())}">${I.carrinho} Comprar</button>`}</div>`).join('')}</div>
+      <div class="sec-titulo">Outras faltas e avarias</div>
+      <div class="lista">${E().faltas.length === 0 ? '<div class="vazio">Nada anotado.</div>' : E().faltas.map((f) => `
+        <div class="item"><div class="corpo"><div class="nome">${esc(f.nome)}</div><div class="det">${esc(f.nota || '')}${f.criadoEm ? ` · ${dataBonita(f.criadoEm)}` : ''}</div></div>
+        ${jaNasCompras(f.nome) ? '<span class="pilula bom">nas compras</span>' : `<button class="botao-icone" data-acao="falta-para-compras" data-nome="${esc(f.nome)}" data-nota="" aria-label="Pôr nas compras">${I.carrinho}</button>`}
+        <button class="botao-icone" data-acao="falta-resolvida" data-id="${f.id}" aria-label="Resolvido">${I.check}</button></div>`).join('')}</div>
+    </div>`;
+  }
+
+  // --- Definições --------------------------------------------------------------
+  function ecraDefinicoes() {
+    const d = E().definicoes;
+    const horas = []; for (let m = 6 * 60; m <= 23 * 60; m += 30) horas.push(m);
+    const opcoesHora = (sel) => horas.map((m) => `<option value="${m}" ${m === sel ? 'selected' : ''}>${hm(m)}</option>`).join('');
+    const instalavel = !window.matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Definições</h2></div>
+      ${instalavel ? `<div class="cartao instalar"><h3>Instalar no telemóvel</h3>
+        <div style="font-size:14px">Para abrir como app, com ícone no ecrã inicial:</div>
+        <ol><li><b>iPhone</b> (Safari): botão Partilhar → “Adicionar ao ecrã principal”.</li><li><b>Android</b> (Chrome): menu ⋮ → “Instalar aplicação” ou “Adicionar ao ecrã inicial”.</li></ol>
+        <button id="btn-instalar" class="botao primario largo oculto" style="margin-top:10px" data-acao="instalar">Instalar agora</button></div>` : ''}
+      <div class="cartao"><h3>Barbearia</h3>
+        <div class="campo"><label for="d-nome">Nome</label><input id="d-nome" value="${esc(d.nome)}" data-def="nome"></div>
+        <div class="campo"><label for="d-logo">Logótipo</label>
+          <div style="display:flex;gap:10px;align-items:center">${d.logo ? `<img src="${d.logo}" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover">` : ''}<input id="d-logo" type="file" accept="image/*" style="min-height:0;padding:6px">${d.logo ? '<button class="botao pequeno" data-acao="logo-tirar">Tirar</button>' : ''}</div>
+          <div class="ajuda">Fica guardado neste telemóvel. Quadrado fica melhor.</div></div>
+      </div>
+      <div class="cartao"><h3>Barbeiros</h3>
+        <div class="lista">${E().barbeiros.map((b) => `<button class="item" data-acao="editar-barbeiro" data-id="${b.id}"><div class="avatar" style="background:${b.cor};color:#1a1408">${esc(iniciais(b.nome))}</div><div class="corpo"><div class="nome">${esc(b.nome)}</div><div class="det">${b.ativo === false ? 'inativo' : 'ativo'}${d.euSou === b.id ? ' · este telemóvel' : ''}</div></div><div class="dir">${I.seta_d}</div></button>`).join('')}</div>
+        <button class="botao largo" style="margin-top:8px" data-acao="editar-barbeiro">${I.mais_} Adicionar barbeiro</button>
+        <div class="campo" style="margin-top:12px"><label for="d-eu">Quem usa este telemóvel</label>
+          <select id="d-eu" data-def="euSou"><option value="">Sem preferência</option>${E().barbeiros.map((b) => `<option value="${b.id}" ${d.euSou === b.id ? 'selected' : ''}>${esc(b.nome)}</option>`).join('')}</select>
+          <div class="ajuda">As marcações novas ficam logo com este barbeiro escolhido.</div></div>
+      </div>
+      <div class="cartao"><h3>Horário</h3>
+        <div class="linha-campos">
+          <div class="campo"><label for="d-abre">Abre</label><select id="d-abre" data-def="abertura">${opcoesHora(d.abertura)}</select></div>
+          <div class="campo"><label for="d-fecha">Fecha</label><select id="d-fecha" data-def="fecho">${opcoesHora(d.fecho)}</select></div>
+        </div>
+        <div class="campo"><label>Dias abertos</label><div class="dias">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button class="${d.diasFechados.includes(i) ? '' : 'aberto'}" data-acao="dia-toggle" data-i="${i}">${DIAS_C[i]}</button>`).join('')}</div></div>
+      </div>
+      <div class="cartao"><h3>Dados</h3>
+        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Nesta amostra os dados ficam guardados neste telemóvel. Exporta para fazer cópia ou passar para outro.</div>
+        <div class="acoes"><button class="botao" data-acao="exportar">Exportar</button><label class="botao" style="cursor:pointer">Importar<input type="file" id="d-importar" accept="application/json,.json" class="oculto"></label></div>
+        <div class="acoes"><button class="botao" data-acao="repor-exemplo">Repor exemplo</button><button class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button></div>
+      </div>
+      <p class="vazio" style="font-size:12px;padding:8px">Agenda Barbearia · versão de amostra</p>
+    </div>`;
+  }
+  function formBarbeiro(b) {
+    const novo = !b; b = b || { nome: '', cor: Dados.CORES[E().barbeiros.length % Dados.CORES.length], ativo: true };
+    const futuras = novo ? 0 : E().marcacoes.filter((m) => m.barbeiroId === b.id && m.data >= Dados.hoje() && m.estado === 'marcado').length;
+    abrirFolha(novo ? 'Novo barbeiro' : 'Editar barbeiro', `
+      <form id="f-barbeiro">
+        <div class="campo"><label for="b-nome">Nome</label><input id="b-nome" required value="${esc(b.nome)}" autocomplete="off"></div>
+        <div class="campo"><label>Cor na agenda</label><div class="cores" id="b-cores">${Dados.CORES.map((c) => `<button type="button" class="${c === b.cor ? 'sel' : ''}" style="background:${c}" data-cor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div></div>
+        ${novo ? '' : `<div class="campo"><label><input type="checkbox" id="b-ativo" ${b.ativo !== false ? 'checked' : ''}> Aparece na agenda (desliga em férias ou se saiu)</label></div>`}
+        <div class="acoes">${novo ? '' : `<button type="button" class="botao perigo" data-acao="apagar-barbeiro" data-id="${b.id}">${I.lixo} Remover</button>`}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
+        ${futuras ? `<p class="ajuda" style="margin-top:10px;color:var(--texto-2);font-size:13px">Tem ${futuras} marcaç${futuras === 1 ? 'ão' : 'ões'} por vir.</p>` : ''}
+      </form>`, (f) => {
+      let cor = b.cor;
+      $('#b-cores', f).onclick = (ev) => { const bt = ev.target.closest('[data-cor]'); if (!bt) return; cor = bt.dataset.cor; f.querySelectorAll('#b-cores button').forEach((x) => x.classList.toggle('sel', x === bt)); };
+      $('#f-barbeiro', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const nome = $('#b-nome').value.trim(); if (!nome) return;
+        if (novo) E().barbeiros.push({ id: 'b-' + Dados.id(), nome, cor, ativo: true });
+        else Object.assign(barbeiro(b.id), { nome, cor, ativo: $('#b-ativo').checked });
+        Dados.guardar(); fecharFolha(); toast(novo ? `${nome} adicionado` : 'Guardado'); desenhar();
+      };
+      if (novo) setTimeout(() => $('#b-nome').focus(), 100);
+    });
+  }
+  async function apagarBarbeiro(id) {
+    const b = barbeiro(id); if (!b) return;
+    const futuras = E().marcacoes.filter((m) => m.barbeiroId === id && m.data >= Dados.hoje() && m.estado === 'marcado');
+    const outros = E().barbeiros.filter((x) => x.id !== id && x.ativo !== false);
+    let destino = null;
+    if (futuras.length) {
+      if (!outros.length) {
+        if (!await confirmar(`Remover ${b.nome}?`, `As ${futuras.length} marcações por vir dele ficam sem barbeiro e deixam de aparecer na agenda.`, 'Remover', true)) return;
+      } else {
+        destino = await dialogo({ titulo: `Remover ${b.nome}?`, texto: `Tem ${futuras.length} marcações por vir. Passá-las para quem?`,
+          botoes: [{ texto: 'Cancelar', valor: null }, ...outros.map((o) => ({ texto: o.nome, valor: o.id })), { texto: 'Deixar sem barbeiro', valor: 'nenhum', classe: 'perigo' }] });
+        if (destino === null) return;
+      }
+    } else if (!await confirmar(`Remover ${b.nome}?`, 'As marcações antigas ficam no histórico dos clientes.', 'Remover', true)) return;
+    if (destino && destino !== 'nenhum') futuras.forEach((m) => { m.barbeiroId = destino; });
+    E().barbeiros = E().barbeiros.filter((x) => x.id !== id);
+    if (E().definicoes.euSou === id) E().definicoes.euSou = '';
+    if (ui.filtro === id) ui.filtro = 'todos';
+    Dados.guardar(); fecharFolha(); toast(`${b.nome} removido`); desenhar();
+  }
+
+  // ------------------------------------------- 4) marcar / editar marcação
+  function conflitos(m) {
+    return E().marcacoes.filter((o) => o.id !== m.id && o.data === m.data && o.barbeiroId === m.barbeiroId && o.estado !== 'faltou'
+      && o.inicio < m.inicio + m.duracao && m.inicio < o.inicio + o.duracao);
+  }
+  function formMarcacao(pre = {}) {
+    const d = E().definicoes;
+    const existente = pre.id ? porId(E().marcacoes, pre.id) : null;
+    const servs = E().servicos.filter((s) => s.ativo !== false || (existente && existente.servicoId === s.id));
+    const barbs = barbeirosAtivos();
+    if (!barbs.length) { toast('Primeiro adiciona um barbeiro em Definições'); return; }
+    if (!servs.length) { toast('Primeiro cria um serviço'); return; }
+    let m = existente ? { ...existente } : {
+      id: null, data: pre.data || ui.data, barbeiroId: pre.barbeiroId || (ui.filtro !== 'todos' ? ui.filtro : d.euSou) || barbs[0].id,
+      inicio: pre.inicio ?? proximaHoraLivre(pre.barbeiroId || d.euSou || barbs[0].id, pre.data || ui.data),
+      servicoId: servs[0].id, duracao: servs[0].duracao, clienteId: pre.clienteId || null, estado: 'marcado', nota: '',
+    };
+    if (!barbs.some((b) => b.id === m.barbeiroId)) m.barbeiroId = barbs[0].id;
+    const cli = m.clienteId ? cliente(m.clienteId) : null;
+    const horas = []; for (let t = d.abertura; t < d.fecho; t += d.passo || 15) horas.push(t);
+    if (!horas.includes(m.inicio)) horas.push(m.inicio), horas.sort((a, b) => a - b);
+
+    abrirFolha(existente ? 'Editar marcação' : 'Marcar', `
+      <form id="f-marc">
+        <div class="campo"><label for="m-cliente">Cliente</label><input id="m-cliente" required autocomplete="off" placeholder="Nome (escreve para procurar)" value="${esc(cli ? cli.nome : (m.clienteNome || ''))}"></div>
+        <div class="sugestoes oculto" id="m-sug"></div>
+        <div class="campo" id="m-tel-campo" ${cli ? 'style="display:none"' : ''}><label for="m-tel">Telefone (cliente novo)</label><input id="m-tel" type="tel" inputmode="tel" placeholder="9xx xxx xxx"></div>
+        <div class="campo"><label>Barbeiro</label><div class="chips" id="m-barb">${barbs.map((b) => `<button type="button" class="chip ${b.id === m.barbeiroId ? 'ativo' : ''}" data-b="${b.id}"><span class="ponto" style="background:${b.cor}"></span>${esc(b.nome)}</button>`).join('')}</div></div>
+        <div class="campo"><label for="m-serv">Serviço</label><select id="m-serv">${servs.map((s) => `<option value="${s.id}" ${s.id === m.servicoId ? 'selected' : ''}>${esc(s.nome)} · ${s.duracao} min · ${euros(s.preco)}</option>`).join('')}</select></div>
+        <div class="linha-campos">
+          <div class="campo"><label for="m-data">Dia</label><input id="m-data" type="date" required value="${m.data}"></div>
+          <div class="campo"><label for="m-hora">Hora</label><select id="m-hora">${horas.map((t) => `<option value="${t}" ${t === m.inicio ? 'selected' : ''}>${hm(t)}</option>`).join('')}</select></div>
+        </div>
+        <div class="linha-campos">
+          <div class="campo"><label for="m-dur">Duração (min)</label><input id="m-dur" type="number" min="5" step="5" value="${m.duracao}" inputmode="numeric"></div>
+          <div class="campo"><label for="m-nota">Nota</label><input id="m-nota" value="${esc(m.nota || '')}" placeholder="ex.: degradê baixo"></div>
+        </div>
+        <div id="m-aviso"></div>
+        <div class="acoes">${existente ? `<button type="button" class="botao perigo" data-acao="apagar-marcacao" data-id="${existente.id}" aria-label="Apagar">${I.lixo}</button>` : ''}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">${existente ? 'Guardar' : 'Marcar'}</button></div>
+      </form>`, (f) => {
+      const inCli = $('#m-cliente', f), sug = $('#m-sug', f), telCampo = $('#m-tel-campo', f);
+      let clienteId = m.clienteId;
+      const mostrarSug = () => {
+        const q = normal(inCli.value.trim());
+        if (clienteId && cliente(clienteId) && normal(cliente(clienteId).nome) === q) { sug.classList.add('oculto'); return; }
+        clienteId = null; telCampo.style.display = '';
+        if (!q) { sug.classList.add('oculto'); return; }
+        const lista = E().clientes.filter((c) => normal(c.nome).includes(q) || (c.telefone || '').replace(/\s/g, '').includes(q)).slice(0, 6);
+        sug.innerHTML = lista.map((c) => `<button type="button" data-c="${c.id}">${esc(c.nome)}<small>${esc(c.telefone || '')}</small></button>`).join('')
+          + `<button type="button" data-c="novo">+ Novo cliente “${esc(inCli.value.trim())}”</button>`;
+        sug.classList.remove('oculto');
+      };
+      inCli.oninput = mostrarSug;
+      inCli.onfocus = () => { if (!clienteId) mostrarSug(); };
+      sug.onclick = (ev) => {
+        const b = ev.target.closest('[data-c]'); if (!b) return;
+        if (b.dataset.c === 'novo') { clienteId = null; telCampo.style.display = ''; $('#m-tel', f).focus(); }
+        else { clienteId = b.dataset.c; inCli.value = cliente(clienteId).nome; telCampo.style.display = 'none'; }
+        sug.classList.add('oculto'); verAviso();
+      };
+      $('#m-barb', f).onclick = (ev) => { const b = ev.target.closest('[data-b]'); if (!b) return; m.barbeiroId = b.dataset.b; f.querySelectorAll('#m-barb .chip').forEach((x) => x.classList.toggle('ativo', x === b)); verAviso(); };
+      $('#m-serv', f).onchange = () => { const s = servico($('#m-serv').value); if (s) $('#m-dur').value = s.duracao; verAviso(); };
+      ['#m-data', '#m-hora', '#m-dur'].forEach((sel) => { $(sel, f).onchange = verAviso; });
+      function lerForm() {
+        return { ...m, data: $('#m-data').value, inicio: Number($('#m-hora').value), duracao: Math.max(5, Number($('#m-dur').value) || 15), servicoId: $('#m-serv').value, nota: $('#m-nota').value.trim() };
+      }
+      function verAviso() {
+        const x = lerForm(); const c = conflitos(x); const av = $('#m-aviso', f);
+        const dia = dataObj(x.data).getDay();
+        let html = '';
+        if (E().definicoes.diasFechados.includes(dia)) html += `<div class="aviso-caixa">${DIAS[dia]} está marcado como dia fechado.</div>`;
+        if (c.length) html += `<div class="aviso-caixa">${(barbeiro(x.barbeiroId) || {}).nome || 'Este barbeiro'} já tem ${c.map((o) => `${esc(nomeCliente(o))} às ${hm(o.inicio)}`).join(', ')} nessa altura. Podes marcar na mesma.</div>`;
+        av.innerHTML = html;
+      }
+      verAviso();
+      $('#f-marc', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const nome = inCli.value.trim(); if (!nome) return;
+        if (!clienteId) {
+          const igual = E().clientes.find((c) => normal(c.nome) === normal(nome));
+          if (igual) clienteId = igual.id;
+          else { const novo = { id: Dados.id(), nome, telefone: $('#m-tel', f).value.trim(), notas: '', criadoEm: Dados.hoje() }; E().clientes.push(novo); clienteId = novo.id; }
+        }
+        const x = { ...lerForm(), clienteId };
+        delete x.clienteNome;
+        if (existente) Object.assign(existente, x);
+        else { x.id = Dados.id(); E().marcacoes.push(x); }
+        Dados.guardar(); fecharFolha();
+        toast(existente ? 'Marcação guardada' : `Marcado: ${nome} às ${hm(x.inicio)}`);
+        ui.data = x.data; ui.jaRolou = true; if (ui.pagina !== 'agenda') ui.pagina = 'agenda';
+        desenhar();
+      };
+      if (!existente && !cli) setTimeout(() => inCli.focus(), 150);
+    });
+  }
+  function proximaHoraLivre(barbeiroId, data) {
+    const d = E().definicoes; const passo = d.passo || 15;
+    let t = data === Dados.hoje() ? Math.max(d.abertura, Math.ceil(agoraMin() / passo) * passo) : d.abertura;
+    const dur = (E().servicos[0] || {}).duracao || 30;
+    while (t + dur <= d.fecho) {
+      if (!conflitos({ id: null, data, barbeiroId, inicio: t, duracao: dur }).length) return t;
+      t += passo;
+    }
+    return Math.min(t, d.fecho - passo);
+  }
+  function abrirMarcacao(id) {
+    const m = porId(E().marcacoes, id); if (!m) return;
+    const b = barbeiro(m.barbeiroId) || {}, s = servico(m.servicoId) || {}, c = cliente(m.clienteId);
+    const est = (v, t) => `<button class="botao ${m.estado === v ? 'sel' : ''}" data-acao="estado" data-id="${m.id}" data-v="${v}">${t}</button>`;
+    abrirFolha(nomeCliente(m), `
+      <dl class="detalhe-grelha">
+        <dt>Quando</dt><dd>${diaSemana(m.data)}, ${dataBonita(m.data)} às ${hm(m.inicio)} (${m.duracao} min)</dd>
+        <dt>Barbeiro</dt><dd><span class="ponto" style="background:${b.cor || 'var(--linha)'}"></span>${esc(b.nome || 'sem barbeiro')}</dd>
+        <dt>Serviço</dt><dd>${esc(s.nome || '—')}${s.preco != null ? ` · ${euros(s.preco)}` : ''}</dd>
+        <dt>Telefone</dt><dd>${c && c.telefone ? `<a href="tel:${esc(c.telefone.replace(/\s/g, ''))}">${esc(c.telefone)}</a>` : '—'}</dd>
+        ${m.nota ? `<dt>Nota</dt><dd>${esc(m.nota)}</dd>` : ''}
+        ${c && c.notas ? `<dt>Cliente</dt><dd style="font-weight:400">${esc(c.notas)}</dd>` : ''}
+      </dl>
+      <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('feito', 'Feito ✓')}${est('faltou', 'Faltou')}</div>
+      <div class="acoes">
+        <button class="botao perigo" data-acao="apagar-marcacao" data-id="${m.id}" aria-label="Apagar">${I.lixo}</button>
+        ${c ? `<button class="botao" data-acao="abrir-cliente" data-id="${c.id}">Ficha</button>` : ''}
+        <button class="botao primario" data-acao="editar-marcacao" data-id="${m.id}">Editar</button>
+      </div>`);
+  }
+  async function apagarMarcacao(id) {
+    const m = porId(E().marcacoes, id); if (!m) return;
+    if (!await confirmar('Apagar marcação?', `${nomeCliente(m)}, ${dataBonita(m.data)} às ${hm(m.inicio)}.`, 'Apagar', true)) return;
+    E().marcacoes = E().marcacoes.filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar();
+  }
+
+  // --- exportar / importar / logo --------------------------------------------
+  function exportar() {
+    const txt = Dados.exportar();
+    abrirFolha('Exportar dados', `
+      <p style="margin:0 0 10px;color:var(--texto-2);font-size:14px">Copia este texto ou descarrega o ficheiro. Para passar para outro telemóvel: Definições → Importar.</p>
+      <textarea class="textarea-exportar" id="exp-txt" readonly>${esc(txt)}</textarea>
+      <div class="acoes"><button class="botao" id="exp-copiar">Copiar</button><a class="botao primario" id="exp-desc" download="barbearia-${Dados.hoje()}.json">Descarregar</a></div>`, (f) => {
+      try { $('#exp-desc', f).href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); } catch (e) { /* ignora */ }
+      $('#exp-copiar', f).onclick = async () => {
+        try { await navigator.clipboard.writeText(txt); toast('Copiado'); }
+        catch (e) { $('#exp-txt', f).select(); toast('Seleciona e copia o texto'); }
+      };
+    });
+  }
+  function importarFicheiro(ficheiro) {
+    const r = new FileReader();
+    r.onload = async () => {
+      if (!await confirmar('Importar dados?', 'Substitui tudo o que está neste telemóvel.', 'Importar', true)) return;
+      try { Dados.importar(String(r.result)); toast('Dados importados'); desenhar(); } catch (e) { toast('Ficheiro inválido'); }
+    };
+    r.readAsText(ficheiro);
+  }
+  function carregarLogo(ficheiro) {
+    const img = new Image(); const url = URL.createObjectURL(ficheiro);
+    img.onload = () => {
+      const c = document.createElement('canvas'); const t = 192; c.width = t; c.height = t;
+      const ctx = c.getContext('2d'); const lado = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+      E().definicoes.logo = c.toDataURL('image/png'); Dados.guardar(); desenhar(); URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  // ------------------------------------------- 5) arranque e eventos
+  document.addEventListener('click', async (ev) => {
+    const el = ev.target.closest('[data-acao]'); if (!el) return;
+    const a = el.dataset.acao, id = el.dataset.id;
+    switch (a) {
+      case 'nav': ir(el.dataset.pagina); break;
+      case 'ir': ir(el.dataset.pagina); break;
+      case 'mais': abrirMais(); break;
+      case 'fechar-folha': fecharFolha(); break;
+      case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
+      case 'hoje': ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); break;
+      case 'escolher-data': escolherData(); break;
+      case 'filtro': ui.filtro = el.dataset.id; ui.jaRolou = true; desenhar(); break;
+      case 'coluna': {
+        if (ev.target.closest('.marc')) return;
+        const r = el.getBoundingClientRect(); const slot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--alt-slot')) || 22;
+        const min = E().definicoes.abertura + Math.floor((ev.clientY - r.top) / slot) * 15;
+        formMarcacao({ barbeiroId: id, inicio: min, data: ui.data }); break;
+      }
+      case 'marcar': formMarcacao({ clienteId: el.dataset.cliente }); break;
+      case 'abrir-marcacao': abrirMarcacao(id); break;
+      case 'editar-marcacao': formMarcacao({ id }); break;
+      case 'apagar-marcacao': apagarMarcacao(id); break;
+      case 'estado': { const m = porId(E().marcacoes, id); if (m) { m.estado = el.dataset.v; Dados.guardar(); abrirMarcacao(id); desenhar(); } break; }
+      case 'abrir-cliente': abrirCliente(id); break;
+      case 'novo-cliente': ui.pesquisa = el.dataset.nome || ui.pesquisa; formCliente(null); break;
+      case 'editar-cliente': formCliente(cliente(id)); break;
+      case 'apagar-cliente': apagarCliente(id); break;
+      case 'editar-servico': formServico(id ? servico(id) : null); break;
+      case 'apagar-servico': apagarServico(id); break;
+      case 'compra-toggle': { const c = porId(E().compras, id); if (c) { c.feito = !c.feito; Dados.guardar(); desenhar(); } break; }
+      case 'compra-apagar': E().compras = E().compras.filter((c) => c.id !== id); Dados.guardar(); desenhar(); break;
+      case 'compras-limpar': E().compras = E().compras.filter((c) => !c.feito); Dados.guardar(); desenhar(); break;
+      case 'editar-produto': formProduto(id ? porId(E().stock, id) : null); break;
+      case 'apagar-produto': if (await confirmar('Apagar produto?', '', 'Apagar', true)) { E().stock = E().stock.filter((p) => p.id !== id); Dados.guardar(); fecharFolha(); desenhar(); } break;
+      case 'stock-mais': { const p = porId(E().stock, id); if (p) { p.quantidade = Math.max(0, p.quantidade + Number(el.dataset.n)); Dados.guardar(); desenhar(); } break; }
+      case 'falta-para-compras': E().compras.unshift({ id: Dados.id(), nome: el.dataset.nome, nota: el.dataset.nota || '', feito: false, criadoEm: Dados.hoje() }); Dados.guardar(); toast('Posto na lista de compras'); desenhar(); break;
+      case 'falta-resolvida': E().faltas = E().faltas.filter((f) => f.id !== id); Dados.guardar(); desenhar(); break;
+      case 'editar-barbeiro': formBarbeiro(id ? barbeiro(id) : null); break;
+      case 'apagar-barbeiro': apagarBarbeiro(id); break;
+      case 'dia-toggle': { const i = Number(el.dataset.i); const df = E().definicoes.diasFechados; const k = df.indexOf(i); if (k >= 0) df.splice(k, 1); else df.push(i); Dados.guardar(); desenhar(); break; }
+      case 'logo-tirar': E().definicoes.logo = ''; Dados.guardar(); desenhar(); break;
+      case 'exportar': exportar(); break;
+      case 'repor-exemplo': if (await confirmar('Repor dados de exemplo?', 'Apaga o que está neste telemóvel e volta à amostra.', 'Repor', true)) { Dados.reporExemplo(); ui.data = Dados.hoje(); ui.filtro = 'todos'; desenhar(); } break;
+      case 'apagar-tudo': if (await confirmar('Apagar tudo?', 'Fica vazio: sem barbeiros, clientes nem marcações.', 'Apagar tudo', true)) { Dados.apagarTudo(); ui.filtro = 'todos'; desenhar(); } break;
+      case 'instalar': if (ui.promptInstalar) { ui.promptInstalar.prompt(); ui.promptInstalar = null; } break;
+      default: break;
+    }
+  });
+  document.addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (t.id === 'pesq-clientes') { ui.pesquisa = t.value; const pos = t.selectionStart; desenhar(); const n = $('#pesq-clientes'); n.focus(); n.setSelectionRange(pos, pos); }
+    if (t.id === 'pesq-stock') { ui.pesquisaStock = t.value; const pos = t.selectionStart; desenhar(); const n = $('#pesq-stock'); n.focus(); n.setSelectionRange(pos, pos); }
+  });
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (t.dataset.def) {
+      const v = ['abertura', 'fecho'].includes(t.dataset.def) ? Number(t.value) : t.value;
+      E().definicoes[t.dataset.def] = v;
+      if (E().definicoes.fecho <= E().definicoes.abertura) E().definicoes.fecho = E().definicoes.abertura + 60;
+      Dados.guardar(); if (t.tagName === 'SELECT') desenhar(); else desenharTopo();
+    }
+    if (t.id === 'd-importar' && t.files[0]) importarFicheiro(t.files[0]);
+    if (t.id === 'd-logo' && t.files[0]) carregarLogo(t.files[0]);
+  });
+  document.addEventListener('submit', (ev) => {
+    if (ev.target.id === 'f-compra') {
+      ev.preventDefault(); const v = $('#compra-nome').value.trim(); if (!v) return;
+      const [nome, ...resto] = v.split(','); E().compras.unshift({ id: Dados.id(), nome: nome.trim(), nota: resto.join(',').trim(), feito: false, criadoEm: Dados.hoje() });
+      Dados.guardar(); desenhar();
+    }
+    if (ev.target.id === 'f-falta') {
+      ev.preventDefault(); const v = $('#falta-nome').value.trim(); if (!v) return;
+      const [nome, ...resto] = v.split(','); E().faltas.unshift({ id: Dados.id(), nome: nome.trim(), nota: resto.join(',').trim(), criadoEm: Dados.hoje() });
+      Dados.guardar(); desenhar();
+    }
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fecharFolha(); } });
+
+  function abrirMais() {
+    const falta = contarEmFalta();
+    const op = (p, ic, t, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}</button>`;
+    abrirFolha('Menu', `<div class="lista">
+      ${op('compras', I.carrinho, 'Compras', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
+      ${op('stock', I.caixa, 'Stock')}
+      ${op('falta', I.alerta, 'Em falta', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
+      ${op('definicoes', I.def, 'Definições')}
+    </div>`);
+  }
+  function escolherData() {
+    abrirFolha('Ir para o dia', `<div class="campo"><label for="esc-data">Dia</label><input id="esc-data" type="date" value="${ui.data}"></div>
+      <div class="acoes"><button class="botao" data-acao="hoje">Hoje</button><button class="botao primario" id="esc-ok">Ir</button></div>`, (f) => {
+      $('#esc-ok', f).onclick = () => { const v = $('#esc-data', f).value; if (v) { ui.data = v; ui.jaRolou = true; } fecharFolha(); desenhar(); };
+    });
+  }
+
+  // arranque
+  Dados.carregar();
+  $('.nav-fundo').innerHTML = `
+    <button data-acao="nav" data-pagina="agenda">${I.agenda}Agenda</button>
+    <button data-acao="nav" data-pagina="clientes">${I.clientes}Clientes</button>
+    <button data-acao="nav" data-pagina="servicos">${I.servicos}Serviços</button>
+    <button data-acao="mais" data-pagina="mais">${I.mais}Mais<span class="badge oculto"></span></button>`;
+  $('#fab').innerHTML = `${I.mais_}Marcar`;
+  $('#fab').onclick = () => formMarcacao({});
+  desenhar();
+  // a linha "agora" e o resumo mexem-se com o relógio
+  setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta')) { ui.jaRolou = true; desenhar(); } }, 60000);
+  // se abrirem a app no dia seguinte, salta para hoje
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
+  ui.ultimaHoje = Dados.hoje();
+  // instalação como app (Android/Chrome)
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); ui.promptInstalar = ev; const b = $('#btn-instalar'); if (b) b.classList.remove('oculto'); });
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) { /* sem SW (ex.: pré-visualização) */ } }
+})();

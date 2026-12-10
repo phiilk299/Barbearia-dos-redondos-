@@ -1,0 +1,17 @@
+{
+  "name": "Agenda Barbearia dos Redondos",
+  "short_name": "Barbearia",
+  "description": "Agenda de marcações da barbearia: o dia de cada barbeiro, clientes, serviços, compras e stock.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14161b",
+  "theme_color": "#1d2027",
+  "lang": "pt-PT",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
