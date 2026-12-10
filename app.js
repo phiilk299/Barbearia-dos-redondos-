@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v39 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v40 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -308,7 +308,9 @@
     const hoje = Dados.hoje(), fechado = E().definicoes.diasFechados.includes(dataObj(data).getDay()), feriado = Dados.feriado(data);
     const etiqueta = data === hoje ? '<span class="hoje-tag">Hoje</span>' : data === Dados.somaDias(hoje, 1) ? 'Amanhã' : data === Dados.somaDias(hoje, -1) ? 'Ontem' : diaSemana(data);
     const sub = [etiqueta, feriado ? `<span class="feriado-tag">Feriado · ${esc(feriado)}</span>` : '', fechado ? 'fechado' : ''].filter(Boolean).join(' <i>·</i> ');
-    return `<strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${sub}</span>`;
+    // o número do dia fica sempre no mesmo sítio (ao centro); o nome do dia e o mês é que mudam à volta
+    const o = dataObj(data), ano = o.getFullYear() !== new Date().getFullYear() ? ' ' + o.getFullYear() : '';
+    return `<strong class="tri"><span class="sem">${diaSemana(data)},</span><span class="num">${o.getDate()}</span><span class="mes">${MESES[o.getMonth()]}${ano}</span></strong><span>${sub}</span>`;
   }
   // Atualiza o dia mostrado sem reconstruir a barra da data (usado pelo scrubber)
   function atualizarDiaNoSitio() {
@@ -1057,18 +1059,35 @@
   document.addEventListener('touchstart', (ev) => {
     if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
     const alvo = ev.target.closest('.dia-nav .data'); if (!alvo) return;
-    scrub = { x0: ev.touches[0].clientX, data0: ui.data, dias: 0, mexeu: false, el: alvo };
+    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, el: alvo };
   }, { passive: true });
+  // Enquanto se arrasta, se a data sair do ecrã (porque se desceu o dedo para ver a agenda),
+  // aparece uma pílula fixa em cima com o dia.
+  function pilulaScrub() {
+    let p = $('#scrub-pilula');
+    const titulo = $('#titulo-dia'), topo = $('.topo');
+    const escondido = scrub && scrub.mexeu && titulo && topo && titulo.getBoundingClientRect().bottom < topo.getBoundingClientRect().bottom + 20;
+    if (!escondido) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement('div'); p.id = 'scrub-pilula'; document.body.appendChild(p); }
+    const o = dataObj(ui.data);
+    p.innerHTML = `<span class="sem">${DIAS_C[o.getDay()]}</span><b>${o.getDate()}</b><span class="mes">${MESES[o.getMonth()]}</span>`;
+    p.style.top = `${Math.round(topo.getBoundingClientRect().bottom + 8)}px`;
+  }
   document.addEventListener('touchmove', (ev) => {
     if (!scrub || ev.touches.length !== 1) return;
-    const dx = ev.touches[0].clientX - scrub.x0;
+    const dx = ev.touches[0].clientX - scrub.x0, dy = ev.touches[0].clientY - scrub.y0;
     if (ev.cancelable) ev.preventDefault();   // desde o primeiro movimento, para o iOS não começar um scroll
-    if (!scrub.mexeu && Math.abs(dx) < 4) return;
+    if (!scrub.mexeu && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
     if (!scrub.mexeu) { scrub.mexeu = true; scrub.el.classList.add('a-esfregar'); }
     const dias = Math.round(dx / 16);   // um dia por cada 16 px
     if (dias !== scrub.dias) { scrub.dias = dias; ui.data = Dados.somaDias(scrub.data0, dias); ui.jaRolou = true; atualizarDiaNoSitio(); }
+    // descer (ou subir) o dedo sem largar rola a agenda, para espreitar o dia escolhido
+    const folga = 24;
+    if (Math.abs(dy) > folga) ecra.scrollTop = Math.max(0, scrub.scroll0 + Math.sign(dy) * (Math.abs(dy) - folga) * 2.2);
+    else if (ecra.scrollTop !== scrub.scroll0) ecra.scrollTop = scrub.scroll0;
+    pilulaScrub();
   }, { passive: false });
-  const fimScrub = () => { if (!scrub) return; if (scrub.mexeu) { scrub.el.classList.remove('a-esfregar'); ui.arrastouAte = Date.now(); } scrub = null; };
+  const fimScrub = () => { if (!scrub) return; if (scrub.mexeu) { scrub.el.classList.remove('a-esfregar'); ui.arrastouAte = Date.now(); } scrub = null; pilulaScrub(); };
   document.addEventListener('touchend', fimScrub); document.addEventListener('touchcancel', fimScrub);
 
   // ---- pinçar (dia <-> mês) e deslizar (dia anterior / seguinte) -----------------
