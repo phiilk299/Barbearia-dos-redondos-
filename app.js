@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v37 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v38 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -155,11 +155,18 @@
     const pessoal = Sinc.ativo && Sinc.espaco !== 'barbearia';
     logo.classList.toggle('pessoal', pessoal);
     const atual = $('img, .inicial', logo);
-    if (pessoal) {
-      // agenda pessoal: em vez do logótipo da barbearia, a inicial do nome num círculo verde
-      const inicial = (d.nome || '?').trim().charAt(0).toUpperCase();
-      if (!atual || atual.tagName === 'IMG' || atual.textContent !== inicial) { if (atual) atual.remove(); logo.insertAdjacentHTML('afterbegin', `<span class="inicial">${esc(inicial)}</span>`); }
-    } else if (!atual || atual.tagName !== 'IMG') { if (atual) atual.remove(); logo.insertAdjacentHTML('afterbegin', `<img src="./icones/logo.png" alt="">`); }
+    // agenda pessoal: o símbolo dela (icones/espaco-<nome>.png, ou a imagem das definições);
+    // se não houver imagem, a inicial do nome num círculo verde
+    const src = pessoal ? (d.logo || `./icones/espaco-${encodeURIComponent(Sinc.espaco)}.png`) : './icones/logo.png';
+    const inicial = (d.nome || '?').trim().charAt(0).toUpperCase();
+    const mostrarInicial = () => { const a = $('img, .inicial', logo); if (a && a.classList.contains('inicial') && a.textContent === inicial) return; if (a) a.remove(); logo.insertAdjacentHTML('afterbegin', `<span class="inicial">${esc(inicial)}</span>`); };
+    if (pessoal && ui.semSimbolo === src) mostrarInicial();
+    else if (!atual || atual.tagName !== 'IMG' || atual.getAttribute('src') !== src) {
+      if (atual) atual.remove();
+      const img = document.createElement('img'); img.alt = ''; img.src = src;
+      if (pessoal) img.onerror = () => { ui.semSimbolo = src; mostrarInicial(); };
+      logo.prepend(img);
+    }
     aplicarLuzes();
   }
   function aplicarLuzes() {
@@ -913,7 +920,7 @@
     const varias = Sinc.ativo && Sinc.espacos.length > 1;
     const nomeEsp = (x) => x.nome || (x.espaco === 'barbearia' ? 'Barbearia dos Redondos' : x.espaco);
     abrirFolha('Menu', `<div class="lista">
-      ${varias ? Sinc.espacos.map((x) => `<button class="item ${x.espaco === Sinc.espaco ? 'atual' : ''}" data-acao="mudar-espaco" data-id="${esc(x.espaco)}"><div class="avatar cor" style="background:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'};--brilho:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'}80">${I.agenda || I.clientes}</div><div class="corpo"><div class="nome">${esc(nomeEsp(x))}</div><div class="sub">${x.espaco === Sinc.espaco ? 'agenda em uso' : 'mudar de agenda'}</div></div>${x.espaco === Sinc.espaco ? '<span class="pilula num">✓</span>' : '<svg viewBox="7 4 10 16" style="width:70px;height:112px;flex:none;margin:6px 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'}</button>`).join('') + '<div class="separador"></div>' : ''}
+      ${varias ? Sinc.espacos.map((x) => `<button class="item ${x.espaco === Sinc.espaco ? 'atual' : ''}" data-acao="mudar-espaco" data-id="${esc(x.espaco)}"><div class="avatar cor simbolo" style="background:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'};--brilho:${x.espaco === 'barbearia' ? '#ff3b4a' : '#34c759'}80"><img src="${x.espaco === 'barbearia' ? './icones/logo.png' : `./icones/espaco-${encodeURIComponent(x.espaco)}.png`}" alt="" onerror="this.remove()">${I.agenda || I.clientes}</div><div class="corpo"><div class="nome">${esc(nomeEsp(x))}</div><div class="sub">${x.espaco === Sinc.espaco ? 'agenda em uso' : 'mudar de agenda'}</div></div>${x.espaco === Sinc.espaco ? '<span class="pilula num">✓</span>' : '<svg viewBox="7 4 10 16" style="width:70px;height:112px;flex:none;margin:6px 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'}</button>`).join('') + '<div class="separador"></div>' : ''}
       ${op('clientes', I.clientes, 'Clientes', '#0a84ff', `<span class="pilula num">${E().clientes.length}</span>`)}
       ${op('servicos', I.servicos, 'Serviços', '#5e5ce6')}
       ${op('compras', I.carrinho, 'Compras', '#30b0c7', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
