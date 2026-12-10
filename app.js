@@ -142,7 +142,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v25 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v26 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -828,11 +828,14 @@
   // ficar à vista; (2) se o iOS disser qual é a parte visível do ecrã, a folha fica com
   // exatamente essa altura.
   // só campos que abrem o teclado (texto, números); interruptores, seletores e calendários não
+  let ultimoToque = 0, ultimoAlvo = null;
+  // o toque que deu o foco foi mesmo no campo (e não, por exemplo, na agenda que abriu a folha)
+  const tocouNoCampo = (el) => Date.now() - ultimoToque < 1500 && !!ultimoAlvo && (ultimoAlvo === el || el.contains(ultimoAlvo));
   const campoDeTexto = (el) => !!el && folha.contains(el) && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|tel|email|number|password|url)$/.test(el.type || 'text')));
   const seguirTeclado = () => {
     const vv = window.visualViewport;
     const ativo = document.activeElement;
-    const aEscrever = campoDeTexto(ativo);
+    const aEscrever = campoDeTexto(ativo) && (tocouNoCampo(ativo) || folha.classList.contains('com-teclado'));
     const encolhido = vv && (window.innerHeight - vv.height > 80);
     folha.classList.toggle('com-teclado', aEscrever || !!encolhido);
     [folha, $('#dialogo')].forEach((el) => {
@@ -845,7 +848,10 @@
   };
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', seguirTeclado); window.visualViewport.addEventListener('scroll', seguirTeclado); }
   window.addEventListener('orientationchange', () => setTimeout(seguirTeclado, 300));
-  document.addEventListener('focusin', (ev) => { if (campoDeTexto(ev.target)) seguirTeclado(); });
+  // Só conta como "a escrever" quando o foco vem de um toque do utilizador: o foco automático
+  // (ao abrir uma folha) não abre o teclado no iPhone e não deve fazer a folha subir.
+  ['touchstart', 'pointerdown', 'mousedown'].forEach((n) => document.addEventListener(n, (ev) => { ultimoToque = Date.now(); ultimoAlvo = ev.target; if (campoDeTexto(ev.target)) setTimeout(seguirTeclado, 50); }, { passive: true, capture: true }));
+  document.addEventListener('focusin', (ev) => { if (campoDeTexto(ev.target) && tocouNoCampo(ev.target)) seguirTeclado(); });
   document.addEventListener('focusout', () => setTimeout(seguirTeclado, 200));
   // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));
