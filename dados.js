@@ -163,10 +163,17 @@ const Dados = (() => {
     return estado;
   }
 
-  function guardar() {
+  function guardarLocal() {
     try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) { /* ignora */ }
     ouvintes.forEach((f) => f(estado));
   }
+  // guardar = no telemóvel + enviar para a agenda partilhada (sincronizacao.js), se estiver ligada
+  function guardar() {
+    guardarLocal();
+    if (window.Sinc && Sinc.ativo) Sinc.aoGuardar(estado);
+  }
+  // o carteiro traz o estado do servidor e substitui o do telemóvel
+  function substituir(novo) { estado = { ...novo, versao: VERSAO }; guardarLocal(); }
 
   function reporExemplo() { estado = exemplo(); guardar(); }
   function apagarTudo() {
@@ -186,7 +193,7 @@ const Dados = (() => {
 
   return {
     get estado() { return estado; },
-    CORES, carregar, guardar, reporExemplo, apagarTudo, importar, exportar, ouvir,
+    CORES, carregar, guardar, guardarLocal, substituir, reporExemplo, apagarTudo, importar, exportar, ouvir,
     hoje, somaDias, dataISO, id, pad, feriado,
   };
 })();

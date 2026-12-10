@@ -4,8 +4,8 @@
 // mesmo sem rede. Quando se publica uma versão nova, muda-se o número da
 // VERSAO abaixo e o porteiro troca os ficheiros guardados.
 // ============================================================================
-const VERSAO = 'barbearia-v12';
-const FICHEIROS = ['./', './index.html', './estilos.css', './app.js', './dados.js', './manifest.webmanifest',
+const VERSAO = 'barbearia-v13';
+const FICHEIROS = ['./', './index.html', './estilos.css', './app.js', './dados.js', './config.js', './sincronizacao.js', './manifest.webmanifest',
   './icones/logo.png', './icones/icone-192.png', './icones/icone-512.png', './icones/apple-touch-icon.png'];
 
 self.addEventListener('install', (ev) => {
@@ -18,7 +18,12 @@ self.addEventListener('activate', (ev) => {
 self.addEventListener('fetch', (ev) => {
   if (ev.request.method !== 'GET') return;
   const url = new URL(ev.request.url);
-  if (url.origin !== self.location.origin) return; // fontes do Google etc.: deixa o browser tratar
+  if (url.host === 'cdn.jsdelivr.net') {
+    // a biblioteca do Supabase: guarda-se uma vez e serve-se do telemóvel (abre sem rede)
+    ev.respondWith(caches.open(VERSAO).then((c) => c.match(ev.request).then((r) => r || fetch(ev.request).then((resp) => { c.put(ev.request, resp.clone()); return resp; }))));
+    return;
+  }
+  if (url.origin !== self.location.origin) return; // o Supabase e o resto: deixa o browser tratar
   ev.respondWith(
     fetch(ev.request).then((resp) => {
       const copia = resp.clone(); caches.open(VERSAO).then((c) => c.put(ev.request, copia)); return resp;

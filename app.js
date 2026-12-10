@@ -128,13 +128,14 @@
   // ------------------------------------------- 3) ecrãs
   const ecra = $('#ecra');
   function desenhar() {
-    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes };
+    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes, entrar: ecraEntrar };
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
     const falta = contarEmFalta();
     const badge = $('.topo .logo .badge');
     badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
     desenharTopo();
     $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
+    if (ui.pagina === 'entrar') { const i = $('#e-email'); if (i && !i.value) setTimeout(() => i.focus(), 100); }
     if (ui.pagina === 'agenda') rolarParaAgora();
     const diag = $('#diag');
     if (diag) {
@@ -156,7 +157,33 @@
     document.documentElement.dataset.luzForca = l.forca || 'fracas';
     document.documentElement.dataset.luzCor = l.cor || 'vermelho-azul';
   }
-  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições' }[ui.pagina] || '');
+  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições', entrar: 'Entrar' }[ui.pagina] || '');
+  function ecraEntrar() {
+    return `<div class="pagina" style="padding-top:40px">
+      <div class="cartao" style="max-width:420px;margin:0 auto">
+        <h2 style="font-size:26px;margin-bottom:6px">Entrar</h2>
+        <p style="margin:0 0 18px;color:var(--texto-2);font-size:14px">A agenda é partilhada pelos três. Entra com o email e a password da barbearia; fica guardado neste telemóvel.</p>
+        <form id="f-entrar">
+          <div class="campo"><label for="e-email">Email</label><input id="e-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" required value="${esc(ui.emailEntrar || '')}"></div>
+          <div class="campo"><label for="e-pass">Password</label><input id="e-pass" type="password" autocomplete="current-password" required></div>
+          <div id="e-erro" class="aviso-caixa oculto"></div>
+          <button type="submit" class="botao primario largo" id="e-botao">Entrar</button>
+        </form>
+      </div>
+    </div>`;
+  }
+  async function entrar(email, pass) {
+    const b = $('#e-botao'), erro = $('#e-erro');
+    b.disabled = true; b.textContent = 'A entrar…'; erro.classList.add('oculto');
+    try {
+      await Sinc.entrar(email, pass);
+      await Sinc.arrancar();
+      ui.pagina = 'agenda'; ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); toast('Agenda ligada');
+    } catch (e) {
+      const msg = /invalid login|invalid_credentials/i.test(e.message || '') ? 'Email ou password errados.' : /fetch|network/i.test(e.message || '') ? 'Sem ligação à internet.' : `Não deu: ${e.message || e}`;
+      erro.textContent = msg; erro.classList.remove('oculto'); b.disabled = false; b.textContent = 'Entrar';
+    }
+  }
   function ir(pagina) { ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
 
   // --- Agenda ---------------------------------------------------------------
@@ -445,8 +472,13 @@
         </div>
         <div class="campo"><label>Dias abertos</label><div class="dias">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button class="${d.diasFechados.includes(i) ? '' : 'aberto'}" data-acao="dia-toggle" data-i="${i}">${DIAS_C[i]}</button>`).join('')}</div></div>
       </div>
+      ${Sinc.ativo ? `<div class="cartao"><h3>Agenda partilhada</h3>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="ponto" style="background:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'var(--texto-3)'};color:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'transparent'}"></span><span style="font-size:14px">${{ 'ao-vivo': 'Ao vivo', 'a-enviar': 'A enviar…', 'sem-rede': 'Sem rede: guarda aqui e envia depois', desligado: 'Desligada' }[Sinc.estado] || Sinc.estado}</span></div>
+        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Entrou como <b>${esc(Sinc.emailSessao())}</b>. Os três telemóveis veem e mudam a mesma agenda.</div>
+        <button class="botao largo" data-acao="sair">Sair desta conta</button>
+      </div>` : ''}
       <div class="cartao"><h3>Dados</h3>
-        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Nesta amostra os dados ficam guardados neste telemóvel. Exporta para fazer cópia ou passar para outro.</div>
+        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">${Sinc.ativo ? 'Exportar faz uma cópia de segurança da agenda toda em ficheiro.' : 'Nesta amostra os dados ficam guardados neste telemóvel. Exporta para fazer cópia ou passar para outro.'}</div>
         <div class="acoes"><button class="botao" data-acao="exportar">Exportar</button><label class="botao" style="cursor:pointer">Importar<input type="file" id="d-importar" accept="application/json,.json" class="oculto"></label></div>
         <div class="acoes"><button class="botao" data-acao="repor-exemplo">Repor exemplo</button><button class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button></div>
       </div>
@@ -698,6 +730,7 @@
       case 'exportar': exportar(); break;
       case 'repor-exemplo': if (await confirmar('Repor dados de exemplo?', 'Apaga o que está neste telemóvel e volta à amostra.', 'Repor', true)) { Dados.reporExemplo(); ui.data = Dados.hoje(); ui.filtro = 'todos'; desenhar(); } break;
       case 'apagar-tudo': if (await confirmar('Apagar tudo?', 'Fica vazio: sem barbeiros, clientes nem marcações.', 'Apagar tudo', true)) { Dados.apagarTudo(); ui.filtro = 'todos'; desenhar(); } break;
+      case 'sair': if (await confirmar('Sair desta conta?', 'A agenda deixa de aparecer neste telemóvel até voltares a entrar.', 'Sair', true)) { await Sinc.sair(); ui.pagina = 'entrar'; desenhar(); } break;
       case 'instalar': if (ui.promptInstalar) { ui.promptInstalar.prompt(); ui.promptInstalar = null; } break;
       default: break;
     }
@@ -719,6 +752,7 @@
     if (t.id === 'd-importar' && t.files[0]) importarFicheiro(t.files[0]);
   });
   document.addEventListener('submit', (ev) => {
+    if (ev.target.id === 'f-entrar') { ev.preventDefault(); ui.emailEntrar = $('#e-email').value.trim(); entrar(ui.emailEntrar, $('#e-pass').value); }
     if (ev.target.id === 'f-compra') {
       ev.preventDefault(); const v = $('#compra-nome').value.trim(); if (!v) return;
       const [nome, ...resto] = v.split(','); E().compras.unshift({ id: Dados.id(), nome: nome.trim(), nota: resto.join(',').trim(), feito: false, criadoEm: Dados.hoje() });
@@ -733,6 +767,7 @@
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fecharFolha(); } });
 
   function abrirMais() {
+    if (ui.pagina === 'entrar') return;
     const falta = contarEmFalta();
     const op = (p, ic, t, cor, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar cor" style="background:${cor};--brilho:${cor}80">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}${I.seta_d.replace('<svg', '<svg style="width:16px;height:16px;color:rgba(255,255,255,.5);flex:none"')}</button>`;
     abrirFolha('Menu', `<div class="lista">
@@ -755,11 +790,25 @@
   Dados.carregar();
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => formMarcacao({});
-  desenhar();
+  // a agenda partilhada: se houver ligação configurada, é preciso entrar
+  const ligado = Sinc.iniciar({
+    aoMudar: () => { if (!folha.classList.contains('aberta') || ui.pagina !== 'agenda') { ui.jaRolou = true; desenhar(); } else { ui.jaRolou = true; desenhar(); } },
+    aoEstado: () => { if (ui.pagina === 'definicoes') desenhar(); },
+    aoSair: () => { if (ui.pagina !== 'entrar') { ui.pagina = 'entrar'; fecharFolha(); desenhar(); } },
+  });
+  if (ligado) {
+    ui.pagina = 'entrar'; desenhar();
+    Sinc.sessaoAtual().then(async (s) => {
+      if (!s) return;
+      ui.pagina = 'agenda'; desenhar();
+      try { await Sinc.arrancar(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
+      ui.jaRolou = false; desenhar();
+    });
+  } else desenhar();
   // a linha "agora" e o resumo mexem-se com o relógio
   setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta')) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();
   // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
   const ajustarAltura = () => {
