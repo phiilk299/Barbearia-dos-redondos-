@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v29 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v30 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -250,16 +250,15 @@
     for (let h = Math.ceil(d.abertura / 60); h * 60 <= d.fecho; h++) horas.push(h);
     const posicao = (min) => `calc(var(--alt-slot) * ${(min - d.abertura) / 15})`;
 
-    const etiqueta = data === hoje ? '<span class="hoje-tag">Hoje</span>' : data === Dados.somaDias(hoje, 1) ? 'Amanhã' : data === Dados.somaDias(hoje, -1) ? 'Ontem' : diaSemana(data);
     const feriado = Dados.feriado(data);
-    const sub = [etiqueta, feriado ? `<span class="feriado-tag">Feriado · ${esc(feriado)}</span>` : '', fechado ? 'fechado' : ''].filter(Boolean).join(' <i>·</i> ');
 
     return `
       <div class="dia-nav">
         <button class="botao-icone" data-acao="dia" data-n="-1" aria-label="Dia anterior">${I.seta_e}</button>
-        <div class="data"><button data-acao="escolher-data"><strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${sub}</span></button></div>
+        <div class="data"><button data-acao="escolher-data" id="titulo-dia">${tituloDia(data)}</button></div>
         <button class="botao-icone" data-acao="dia" data-n="1" aria-label="Dia seguinte">${I.seta_d}</button>
       </div>
+      <div id="dia-corpo">
       <div class="linha-mostrar">
         <label class="seletor-mostrar" aria-label="Quem mostrar"><select data-mostrar>
           <option value="todos" ${ui.filtro === 'todos' ? 'selected' : ''}>Todos</option>
@@ -288,7 +287,21 @@
           ${data === hoje && agoraMin() >= d.abertura && agoraMin() <= d.fecho ? `<div class="agora" id="linha-agora" style="top:${posicao(agoraMin())}"></div>` : ''}
         </div>
         <p class="vazio" style="padding:14px;font-size:13px">Toca num espaço livre para marcar à hora certa. Toca numa marcação para ver, editar ou dar como feita.</p>
-      </div>`}`;
+      </div>`}
+      </div>`;
+  }
+  function tituloDia(data) {
+    const hoje = Dados.hoje(), fechado = E().definicoes.diasFechados.includes(dataObj(data).getDay()), feriado = Dados.feriado(data);
+    const etiqueta = data === hoje ? '<span class="hoje-tag">Hoje</span>' : data === Dados.somaDias(hoje, 1) ? 'Amanhã' : data === Dados.somaDias(hoje, -1) ? 'Ontem' : diaSemana(data);
+    const sub = [etiqueta, feriado ? `<span class="feriado-tag">Feriado · ${esc(feriado)}</span>` : '', fechado ? 'fechado' : ''].filter(Boolean).join(' <i>·</i> ');
+    return `<strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${sub}</span>`;
+  }
+  // Atualiza o dia mostrado sem reconstruir a barra da data (usado pelo scrubber)
+  function atualizarDiaNoSitio() {
+    const t = $('#titulo-dia'); if (t) t.innerHTML = tituloDia(ui.data);
+    const corpo = $('#dia-corpo'); if (!corpo) return;
+    const html = ecraAgenda(); const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const novo = tmp.querySelector('#dia-corpo'); if (novo) corpo.replaceWith(novo);
   }
   function rolarParaAgora() {
     const linha = $('#linha-agora');
@@ -768,7 +781,7 @@
       case 'fechar-folha': fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
       case 'hoje': ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); break;
-      case 'escolher-data': ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; break;
+      case 'escolher-data': if (ui.arrastouAte && Date.now() - ui.arrastouAte < 700) break; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; break;
       case 'vista': ui.vista = el.dataset.v; ui.jaRolou = false; desenhar(); break;
       case 'ir-dia': ui.data = el.dataset.data; ui.vista = 'dia'; ui.jaRolou = false; desenhar(); break;
       case 'mes': { const b = dataObj(ui.data); const alvo = new Date(b.getFullYear(), b.getMonth() + Number(el.dataset.n), 1); const ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate(); alvo.setDate(Math.min(b.getDate(), ult)); ui.data = Dados.dataISO(alvo); desenhar(); break; }
@@ -977,6 +990,25 @@
   document.addEventListener('touchend', largarArrasto);
   document.addEventListener('touchcancel', cancelarArrasto);
 
+  // ---- scrubber: dedo em cima da data, arrastar para os lados anda nos dias ---------
+  let scrub = null;
+  document.addEventListener('touchstart', (ev) => {
+    if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
+    const alvo = ev.target.closest('.dia-nav .data'); if (!alvo) return;
+    scrub = { x0: ev.touches[0].clientX, data0: ui.data, dias: 0, mexeu: false, el: alvo };
+  }, { passive: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (!scrub || ev.touches.length !== 1) return;
+    const dx = ev.touches[0].clientX - scrub.x0;
+    if (!scrub.mexeu && Math.abs(dx) < 10) return;
+    ev.preventDefault();
+    if (!scrub.mexeu) { scrub.mexeu = true; scrub.el.classList.add('a-esfregar'); }
+    const dias = Math.round(dx / 16);   // um dia por cada 16 px
+    if (dias !== scrub.dias) { scrub.dias = dias; ui.data = Dados.somaDias(scrub.data0, dias); ui.jaRolou = true; atualizarDiaNoSitio(); }
+  }, { passive: false });
+  const fimScrub = () => { if (!scrub) return; if (scrub.mexeu) { scrub.el.classList.remove('a-esfregar'); ui.arrastouAte = Date.now(); } scrub = null; };
+  document.addEventListener('touchend', fimScrub); document.addEventListener('touchcancel', fimScrub);
+
   // ---- pinçar (dia <-> mês) e deslizar (dia anterior / seguinte) -----------------
   let pinca = null, deslize = null;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -984,7 +1016,7 @@
   document.addEventListener('touchstart', (ev) => {
     if (!naAgenda()) return;
     if (ev.touches.length === 2) { if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; } pinca = { d0: dist(ev.touches), feito: false }; deslize = null; return; }
-    if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
+    if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje, .dia-nav .data')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   document.addEventListener('touchmove', (ev) => {
     if (!pinca || ev.touches.length !== 2) return;
