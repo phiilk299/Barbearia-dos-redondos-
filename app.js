@@ -107,7 +107,8 @@
     const badge = $('.nav-fundo [data-pagina="mais"] .badge');
     badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
     desenharTopo();
-    $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
+    const semFab = ui.pagina !== 'agenda' && ui.pagina !== 'clientes';
+    $('#fab').classList.toggle('oculto', semFab); $('#fab-brilho').classList.toggle('oculto', semFab);
     if (ui.pagina === 'agenda') rolarParaAgora();
   }
   function desenharTopo() {
@@ -129,10 +130,6 @@
     const todas = marcacoesDoDia(data);
     const barbs = barbeirosAtivos();
     const visiveis = ui.filtro === 'todos' ? barbs : barbs.filter((b) => b.id === ui.filtro);
-    const feitas = todas.filter((m) => m.estado === 'feito').length;
-    const porVir = todas.filter((m) => m.estado === 'marcado' && (data > hoje || (data === hoje && m.inicio + m.duracao > agoraMin())));
-    const proximo = data === hoje ? porVir[0] : null;
-    const totalEur = todas.filter((m) => m.estado === 'feito').reduce((s, m) => s + ((servico(m.servicoId) || {}).preco || 0), 0);
     const slots = (d.fecho - d.abertura) / 15;
     const altura = `calc(var(--alt-slot) * ${slots})`;
     const horas = [];
@@ -140,19 +137,16 @@
     const posicao = (min) => `calc(var(--alt-slot) * ${(min - d.abertura) / 15})`;
 
     const etiqueta = data === hoje ? '<span class="hoje-tag">Hoje</span>' : data === Dados.somaDias(hoje, 1) ? 'Amanhã' : data === Dados.somaDias(hoje, -1) ? 'Ontem' : diaSemana(data);
+    const feriado = Dados.feriado(data);
+    const sub = [etiqueta, feriado ? `<span class="feriado-tag">Feriado · ${esc(feriado)}</span>` : '', fechado ? 'fechado' : ''].filter(Boolean).join(' <i>·</i> ');
 
     return `
       <div class="dia-nav">
         <button class="botao-icone" data-acao="dia" data-n="-1" aria-label="Dia anterior">${I.seta_e}</button>
-        <div class="data"><button data-acao="escolher-data"><strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${etiqueta}${fechado ? ' · fechado' : ''}</span></button></div>
+        <div class="data"><button data-acao="escolher-data"><strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${sub}</span></button></div>
         <button class="botao-icone" data-acao="dia" data-n="1" aria-label="Dia seguinte">${I.seta_d}</button>
-        <button class="botao-icone ${data === hoje ? 'ativo' : ''}" data-acao="hoje" aria-label="Ir para hoje" title="Hoje"><span style="font-family:var(--fonte-titulo);font-size:13px">HOJE</span></button>
       </div>
-      <div class="resumo">
-        <div><strong class="num">${todas.length}</strong> marcações</div>
-        <div><strong class="num">${feitas}</strong> feitas · <strong class="num">${euros(totalEur)}</strong></div>
-        ${proximo ? `<div>Próximo <strong class="num">${hm(proximo.inicio)}</strong> ${esc(nomeCliente(proximo))} <span style="color:${(barbeiro(proximo.barbeiroId) || {}).cor}">● ${esc((barbeiro(proximo.barbeiroId) || {}).nome || '')}</span></div>` : ''}
-      </div>
+      ${data !== hoje ? `<div class="voltar-hoje"><button data-acao="hoje">Voltar a hoje</button></div>` : ''}
       <div class="pagina" style="padding-top:0;padding-bottom:4px">
         <div class="chips">
           <button class="chip ${ui.filtro === 'todos' ? 'ativo' : ''}" data-acao="filtro" data-id="todos">Todos</button>
@@ -167,7 +161,7 @@
         <div class="grelha" style="height:${altura}">
           <div class="horas">${horas.map((h) => `<div style="top:${posicao(h * 60)}">${Dados.pad(h)}:00</div>`).join('')}</div>
           <div class="colunas">
-            ${visiveis.map((b) => `<div class="coluna ${fechado ? 'fechado' : ''}" data-acao="coluna" data-id="${b.id}">
+            ${visiveis.map((b) => `<div class="coluna ${fechado ? 'fechado' : ''} ${feriado ? 'feriado' : ''}" data-acao="coluna" data-id="${b.id}">
               ${todas.filter((m) => m.barbeiroId === b.id).map((m) => {
                 const passado = data < hoje || (data === hoje && m.inicio + m.duracao < agoraMin());
                 return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''}" style="--cor:${b.cor};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px)" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
@@ -529,6 +523,7 @@
         const dia = dataObj(x.data).getDay();
         let html = '';
         if (E().definicoes.diasFechados.includes(dia)) html += `<div class="aviso-caixa">${DIAS[dia]} está marcado como dia fechado.</div>`;
+        const fer = Dados.feriado(x.data); if (fer) html += `<div class="aviso-caixa">${dataBonita(x.data)} é feriado (${esc(fer)}).</div>`;
         if (c.length) html += `<div class="aviso-caixa">${(barbeiro(x.barbeiroId) || {}).nome || 'Este barbeiro'} já tem ${c.map((o) => `${esc(nomeCliente(o))} às ${hm(o.inicio)}`).join(', ')} nessa altura. Podes marcar na mesma.</div>`;
         av.innerHTML = html;
       }

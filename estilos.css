@@ -29,6 +29,8 @@
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--fundo); color: var(--texto); font-family: var(--fonte);
+  background-image: radial-gradient(900px 500px at 15% -10%, color-mix(in srgb, var(--acento) 9%, transparent), transparent 70%), radial-gradient(700px 600px at 110% 110%, rgba(255,255,255,.025), transparent 70%);
+  background-attachment: fixed;
   font-size: 16px; line-height: 1.35; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -46,9 +48,10 @@ h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 600; text-transform:
 .topo {
   display: flex; align-items: center; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--fundo); border-bottom: 1px solid var(--linha); position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), transparent); border-bottom: 1px solid var(--linha); position: relative;
 }
-.topo::after { content: ''; position: absolute; left: 16px; bottom: -1px; width: 56px; height: 1px; background: var(--acento); }
+.topo::after { content: ''; position: absolute; left: 16px; bottom: -1px; width: 72px; height: 1px; background: linear-gradient(90deg, var(--acento), transparent); box-shadow: 0 0 10px var(--acento); }
+.topo .logo { box-shadow: 0 0 0 1px var(--linha-forte), 0 0 18px color-mix(in srgb, var(--acento) 25%, transparent); }
 .topo .logo { width: 42px; height: 42px; border-radius: 50%; background: var(--painel-2); display: grid; place-items: center; overflow: hidden; flex: none; box-shadow: 0 0 0 1px var(--linha-forte); }
 .topo .logo img { width: 100%; height: 100%; object-fit: cover; }
 .topo h1 { font-size: 19px; line-height: 1.1; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -59,21 +62,24 @@ h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 600; text-transform:
 
 main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 96px; }
 
-.nav-fundo { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--fundo); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
+.nav-fundo { display: grid; grid-template-columns: repeat(4, 1fr); background: linear-gradient(180deg, var(--painel), var(--fundo)); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -12px 30px rgba(0,0,0,.45); }
 .nav-fundo button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 7px; font-family: var(--fonte-titulo); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-2); }
 .nav-fundo button svg { width: 22px; height: 22px; }
 .nav-fundo button.ativo { color: var(--texto); }
-.nav-fundo button.ativo::before { content: ''; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); width: 28px; height: 2px; background: var(--acento); }
+.nav-fundo button.ativo::before { content: ''; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); width: 28px; height: 2px; background: var(--acento); box-shadow: 0 0 12px 2px color-mix(in srgb, var(--acento) 55%, transparent); }
+.nav-fundo button.ativo svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento) 60%, transparent)); color: var(--acento); }
 .nav-fundo button .badge { position: absolute; top: 5px; margin-left: 26px; background: var(--mau); color: #fff; font-family: var(--fonte); font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; letter-spacing: 0; }
 
 #fab {
   position: absolute; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5;
   height: 50px; padding: 0 22px 0 18px; background: var(--acento); color: var(--acento-texto);
   font-family: var(--fonte-titulo); font-weight: 600; font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
-  display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 24px rgba(0,0,0,.5);
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, #e0c46a, var(--acento) 55%, #a8893a);
   clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte));
 }
 #fab svg { width: 20px; height: 20px; }
+#fab-brilho { position: absolute; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 150px; height: 50px; z-index: 4; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 28px color-mix(in srgb, var(--acento) 35%, transparent); }
 
 /* --- peças comuns -------------------------------------------------------- */
 .pagina { padding: 14px 16px 8px; }
@@ -85,7 +91,7 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
   min-height: 42px; padding: 0 16px; font-family: var(--fonte-titulo); font-weight: 600; font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
   background: var(--painel-2); color: var(--texto); border: 1px solid var(--linha-forte);
 }
-.botao.primario { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte)); }
+.botao.primario { background: linear-gradient(135deg, #e0c46a, var(--acento) 55%, #b4933f); color: var(--acento-texto); border-color: var(--acento); clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte)); }
 .botao.perigo { color: var(--mau); border-color: color-mix(in srgb, var(--mau) 45%, transparent); }
 .botao.pequeno { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .botao.largo { width: 100%; }
@@ -99,7 +105,7 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 
 .lista { display: flex; flex-direction: column; gap: 1px; background: var(--linha); border: 1px solid var(--linha); }
 .lista:empty { display: none; }
-.item { display: flex; align-items: center; gap: 12px; background: var(--painel); padding: 12px 14px; text-align: left; width: 100%; color: var(--texto); }
+.item { display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--painel) 85%, white 3%), var(--painel)); padding: 12px 14px; text-align: left; width: 100%; color: var(--texto); }
 .item .corpo { flex: 1; min-width: 0; }
 .item .nome { font-weight: 600; }
 .item .det { color: var(--texto-2); font-size: 13px; }
@@ -122,7 +128,7 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; height: 34px; border: 1px solid var(--linha-forte); background: var(--painel); color: var(--texto-2); font-family: var(--fonte-titulo); font-weight: 600; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; }
-.chip.ativo { border-color: var(--acento); color: var(--texto); background: var(--painel-2); }
+.chip.ativo { border-color: var(--acento); color: var(--texto); background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 18%, var(--painel-2)), var(--painel-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--acento) 22%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--acento) 30%, transparent); }
 .chip .ponto { margin-right: 0; }
 
 .contador { display: flex; align-items: center; border: 1px solid var(--linha-forte); flex: none; }
@@ -130,20 +136,19 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 .contador span { min-width: 36px; text-align: center; font-weight: 600; font-family: var(--fonte-titulo); font-size: 17px; }
 
 /* --- a agenda do dia ----------------------------------------------------- */
-.dia-nav { display: flex; align-items: center; gap: 6px; padding: 12px 16px 6px; }
+.dia-nav { display: flex; align-items: center; gap: 6px; padding: 12px 16px 8px; }
 .dia-nav .data { flex: 1; text-align: center; }
 .dia-nav .data button { width: 100%; }
 .dia-nav .data strong { display: block; font-family: var(--fonte-titulo); font-weight: 600; font-size: 21px; line-height: 1.1; text-transform: uppercase; letter-spacing: .06em; }
 .dia-nav .data span { color: var(--texto-2); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .dia-nav .data .hoje-tag { color: var(--acento); }
-.dia-nav .botao-icone span { font-family: var(--fonte-titulo); font-weight: 600; letter-spacing: .1em; font-size: 13px; }
-.resumo { display: flex; gap: 1px; margin: 4px 16px 10px; background: var(--linha); border: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
-.resumo::-webkit-scrollbar { display: none; }
-.resumo > div { flex: none; background: var(--painel); padding: 7px 12px; font-size: 12px; color: var(--texto-2); letter-spacing: .04em; text-transform: uppercase; }
-.resumo strong { color: var(--texto); font-family: var(--fonte-titulo); font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+.dia-nav .data i { font-style: normal; color: var(--linha-forte); }
+.dia-nav .data .feriado-tag { color: var(--aviso); }
+.voltar-hoje { text-align: center; margin: -2px 0 6px; }
+.voltar-hoje button { font-family: var(--fonte-titulo); font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--acento); padding: 4px 10px; border-bottom: 1px solid color-mix(in srgb, var(--acento) 40%, transparent); }
 .agenda { padding: 0 10px 0 0; }
 .cabecalho-colunas { display: flex; margin-left: 48px; gap: 3px; position: sticky; top: 0; background: var(--fundo); z-index: 3; padding: 4px 0 6px; }
-.cabecalho-colunas .col { flex: 1; min-width: 0; text-align: center; font-family: var(--fonte-titulo); font-weight: 600; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; padding: 7px 2px 5px; background: var(--painel); border-top: 2px solid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cabecalho-colunas .col { flex: 1; min-width: 0; text-align: center; font-family: var(--fonte-titulo); font-weight: 600; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; padding: 7px 2px 5px; background: linear-gradient(180deg, color-mix(in srgb, currentColor 0%, var(--painel)), var(--painel)); border-top: 2px solid; box-shadow: inset 0 14px 18px -14px currentColor; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cabecalho-colunas .col small { display: block; font-family: var(--fonte); font-weight: 500; color: var(--texto-2); font-size: 10px; letter-spacing: .08em; }
 .grelha { display: flex; position: relative; }
 .horas { width: 48px; flex: none; position: relative; }
@@ -157,9 +162,11 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
     var(--painel);
 }
 .coluna.fechado { background: repeating-linear-gradient(135deg, var(--painel) 0 10px, var(--painel-2) 10px 12px); }
+.coluna.feriado:not(.fechado) { background-image: repeating-linear-gradient(135deg, transparent 0 14px, rgba(217,164,65,.06) 14px 16px), repeating-linear-gradient(to bottom, var(--linha-forte) 0 1px, transparent 1px calc(var(--alt-slot) * 4)); }
 .marc {
   position: absolute; left: 2px; right: 2px; padding: 3px 6px 2px 8px;
-  background: var(--painel-2); border-left: 3px solid var(--cor); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 35%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cor) 26%, var(--painel-2)), var(--painel-2) 70%); border-left: 3px solid var(--cor);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 30%, transparent), 0 4px 12px rgba(0,0,0,.35), -2px 0 10px -2px color-mix(in srgb, var(--cor) 45%, transparent);
   overflow: hidden; text-align: left; font-size: 12px; line-height: 1.2; color: var(--texto);
   display: flex; flex-direction: column; justify-content: flex-start; z-index: 1;
 }
@@ -171,16 +178,18 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 .marc.faltou .n { text-decoration: line-through; }
 .marc.chegou { box-shadow: inset 0 0 0 1px var(--bom); }
 .marc.passado { filter: saturate(.5); }
-.agora { position: absolute; left: 48px; right: 0; height: 1px; background: var(--acento); z-index: 2; pointer-events: none; box-shadow: 0 0 6px var(--acento); }
+.agora { position: absolute; left: 48px; right: 0; height: 1px; background: linear-gradient(90deg, var(--acento), color-mix(in srgb, var(--acento) 40%, transparent)); z-index: 2; pointer-events: none; box-shadow: 0 0 10px var(--acento); }
 .agora::before { content: ''; position: absolute; left: -4px; top: -3px; width: 7px; height: 7px; background: var(--acento); transform: rotate(45deg); }
 
 /* --- folha (sheet) que sobe do fundo ------------------------------------- */
 #folha { position: fixed; inset: 0; z-index: 20; display: none; }
 #folha.aberta { display: block; }
-#folha .fundo { position: absolute; inset: 0; background: rgba(0,0,0,.7); }
-#folha .caixa { position: absolute; left: 0; right: 0; bottom: 0; max-width: 720px; margin: 0 auto; background: var(--painel); border-top: 1px solid var(--acento); max-height: 92%; display: flex; flex-direction: column; animation: subir .22s ease-out; }
+#folha .fundo { position: absolute; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: aparecer .2s ease-out; }
+#folha .caixa { position: absolute; left: 0; right: 0; bottom: 0; max-width: 720px; margin: 0 auto; background: linear-gradient(180deg, #19191c, var(--painel) 120px); border-top: 1px solid var(--acento); box-shadow: 0 -1px 30px color-mix(in srgb, var(--acento) 18%, transparent), 0 -20px 60px rgba(0,0,0,.6); max-height: 92%; display: flex; flex-direction: column; animation: subir .25s cubic-bezier(.2,.8,.2,1); }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+main#ecra > * { animation: aparecer .28s ease-out; }
 @keyframes subir { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #folha .caixa { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #folha .caixa, #folha .fundo, main#ecra > * { animation: none; } }
 #folha .pega { width: 36px; height: 2px; background: var(--linha-forte); margin: 10px auto 0; }
 #folha .cab { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px; }
 #folha .cab h2 { font-size: 22px; }
@@ -210,7 +219,8 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 /* --- diálogo e toast ------------------------------------------------------ */
 #dialogo { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(0,0,0,.75); padding: 20px; }
 #dialogo.aberto { display: grid; }
-#dialogo .caixa { background: var(--painel); border: 1px solid var(--linha-forte); border-top: 1px solid var(--acento); padding: 20px; width: min(100%, 380px); }
+#dialogo { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#dialogo .caixa { background: linear-gradient(180deg, #19191c, var(--painel)); border: 1px solid var(--linha-forte); border-top: 1px solid var(--acento); box-shadow: 0 0 40px color-mix(in srgb, var(--acento) 15%, transparent), 0 20px 60px rgba(0,0,0,.6); padding: 20px; width: min(100%, 380px); animation: subir .2s ease-out; }
 #dialogo h3 { font-size: 20px; margin-bottom: 6px; }
 #dialogo p { margin: 0 0 16px; color: var(--texto-2); }
 #dialogo .acoes { flex-wrap: wrap; }
@@ -218,7 +228,7 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 #toast.ver { opacity: 1; }
 
 /* --- definições ------------------------------------------------------------ */
-.cartao { background: var(--painel); border: 1px solid var(--linha); padding: 14px; margin-bottom: 10px; }
+.cartao { background: linear-gradient(180deg, color-mix(in srgb, var(--painel) 85%, white 3%), var(--painel)); border: 1px solid var(--linha); padding: 14px; margin-bottom: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .cartao h3 { font-size: 15px; letter-spacing: .16em; color: var(--texto-2); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); }
 .cartao .lista { border-color: var(--linha); }
 .dias { display: flex; gap: 1px; background: var(--linha-forte); border: 1px solid var(--linha-forte); }

@@ -29,6 +29,32 @@ const Dados = (() => {
   };
   const id = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 
+  // --- feriados nacionais (Portugal) ----------------------------------------
+  // Os fixos são sempre no mesmo dia; os móveis andam com a Páscoa, por isso
+  // calculam-se (algoritmo de Gauss/Meeus). Funciona para qualquer ano.
+  function domingoDePascoa(ano) {
+    const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(ano, mes - 1, dia);
+  }
+  const cacheFeriados = {};
+  function feriadosDoAno(ano) {
+    if (cacheFeriados[ano]) return cacheFeriados[ano];
+    const m = new Map();
+    [['01-01', 'Ano Novo'], ['04-25', 'Dia da Liberdade'], ['05-01', 'Dia do Trabalhador'], ['06-10', 'Dia de Portugal'],
+      ['08-15', 'Assunção de Nossa Senhora'], ['10-05', 'Implantação da República'], ['11-01', 'Todos os Santos'],
+      ['12-01', 'Restauração da Independência'], ['12-08', 'Imaculada Conceição'], ['12-25', 'Natal'],
+    ].forEach(([md, nome]) => m.set(`${ano}-${md}`, nome));
+    const pascoa = domingoDePascoa(ano);
+    const mais = (n) => { const d = new Date(pascoa); d.setDate(d.getDate() + n); return dataISO(d); };
+    m.set(mais(-47), 'Carnaval'); m.set(mais(-2), 'Sexta-feira Santa'); m.set(mais(0), 'Páscoa'); m.set(mais(60), 'Corpo de Deus');
+    cacheFeriados[ano] = m; return m;
+  }
+  // Devolve o nome do feriado nesse dia, ou '' se não for feriado.
+  const feriado = (iso) => feriadosDoAno(Number(iso.slice(0, 4))).get(iso) || '';
+
   // --- dados de exemplo (aparecem na primeira abertura) ---------------------
   function exemplo() {
     const b1 = 'b-rui', b2 = 'b-miguel', b3 = 'b-tiago';
@@ -161,6 +187,6 @@ const Dados = (() => {
   return {
     get estado() { return estado; },
     CORES, carregar, guardar, reporExemplo, apagarTudo, importar, exportar, ouvir,
-    hoje, somaDias, dataISO, id, pad,
+    hoje, somaDias, dataISO, id, pad, feriado,
   };
 })();
