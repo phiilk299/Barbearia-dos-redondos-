@@ -198,7 +198,8 @@ button.pilula { cursor: pointer; }
   overflow: hidden; text-align: left; font-size: 12px; line-height: 1.2; color: var(--texto); outline: none; -webkit-tap-highlight-color: transparent;
   display: flex; flex-direction: column; justify-content: flex-start; z-index: 1;
 }
-.marc .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marc .n { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marc.longa .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
 .marc .s { color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 .marc.feito { opacity: .5; }
 .marc.feito .n::before { content: '✓ '; color: var(--bom); }
