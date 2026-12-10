@@ -65,7 +65,8 @@ const Sinc = (() => {
     const novo = { ...estadoLocal, definicoes: { ...estadoLocal.definicoes } };
     COLECOES.forEach((c) => { novo[c] = []; });
     linhas.forEach((l) => {
-      if (l.colecao === 'definicoes') { const def = { ...l.dados }; LOCAIS.forEach((k) => { def[k] = estadoLocal.definicoes[k]; }); novo.definicoes = { ...novo.definicoes, ...def }; }
+      // as definições partilhadas são as do servidor, tal e qual; só o que é local fica deste telemóvel
+      if (l.colecao === 'definicoes') { const def = { ...l.dados }; LOCAIS.forEach((k) => { def[k] = estadoLocal.definicoes[k]; }); novo.definicoes = def; }
       else if (COLECOES.includes(l.colecao)) novo[l.colecao].push({ ...l.dados });
     });
     COM_ORDEM.forEach((c) => novo[c].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0)));
@@ -163,7 +164,7 @@ const Sinc = (() => {
       const json = JSON.stringify(linha.dados);
       if (instantaneo[k] === json) return;          // mudança nossa, a voltar
       instantaneo[k] = json;
-      if (linha.colecao === 'definicoes') { const def = { ...linha.dados }; LOCAIS.forEach((x) => { def[x] = estado.definicoes[x]; }); estado.definicoes = { ...estado.definicoes, ...def }; }
+      if (linha.colecao === 'definicoes') { const def = { ...linha.dados }; LOCAIS.forEach((x) => { def[x] = estado.definicoes[x]; }); estado.definicoes = def; }
       else if (COLECOES.includes(linha.colecao)) {
         const lista = estado[linha.colecao] || (estado[linha.colecao] = []);
         const i = lista.findIndex((x) => String(x.id) === String(linha.id));

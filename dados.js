@@ -106,6 +106,7 @@ const Dados = (() => {
         abertura: 6 * 60,       // 06:00
         fecho: 22 * 60,         // 22:00
         horario: 2,             // versão do horário por omissão (para atualizar agendas antigas)
+        exemploLimpo: true,     // esta instalação nunca teve dados inventados
         diasFechados: [0],      // 0 = domingo
         passo: 15,              // minutos entre horas possíveis
         euSou: '',              // o barbeiro deste telemóvel (id)
@@ -151,6 +152,37 @@ const Dados = (() => {
   }
 
   // --- carregar / guardar (o único sítio a trocar para uma base de dados) ----
+  // O que a app tem ao arrancar: só o preçário e as definições. Barbeiros, clientes,
+  // marcações e stock começam vazios, para não criar confusão com nomes inventados.
+  function inicial() {
+    const ex = exemplo();
+    return { ...ex, barbeiros: [], clientes: [], marcacoes: [], stock: [], compras: [], faltas: [] };
+  }
+  // Limpa, uma vez só, os exemplos que ficaram de versões anteriores (também no servidor,
+  // porque o resultado é guardado e enviado). Só mexe no que é reconhecidamente inventado.
+  function limparExemplo() {
+    const def = estado.definicoes;
+    if (def.exemploLimpo) return false;
+    const ex = exemplo();
+    const ehClienteEx = (id) => /^c-\d+$/.test(String(id));
+    const barbEx = ['b-rui', 'b-miguel', 'b-tiago'];
+    const nomesEx = { 'b-rui': 'Rui', 'b-miguel': 'Miguel', 'b-tiago': 'Tiago' };
+    const igual = (a, b, campos) => campos.every((c) => a[c] === b[c]);
+    const antes = JSON.stringify(estado);
+    estado.clientes = (estado.clientes || []).filter((c) => !ehClienteEx(c.id));
+    estado.marcacoes = (estado.marcacoes || []).filter((m) => !ehClienteEx(m.clienteId));
+    // barbeiros de exemplo só saem se ainda tiverem o nome inventado (se foram renomeados, são reais)
+    estado.barbeiros = (estado.barbeiros || []).filter((b) => !(barbEx.includes(b.id) && b.nome === nomesEx[b.id]));
+    const idsBarb = new Set(estado.barbeiros.map((b) => b.id));
+    estado.marcacoes = estado.marcacoes.filter((m) => idsBarb.has(m.barbeiroId));
+    estado.stock = (estado.stock || []).filter((s) => !ex.stock.some((e) => igual(e, s, ['nome', 'quantidade', 'minimo', 'unidade'])));
+    estado.compras = (estado.compras || []).filter((c) => !ex.compras.some((e) => igual(e, c, ['nome', 'nota', 'feito'])));
+    estado.faltas = (estado.faltas || []).filter((f) => !ex.faltas.some((e) => igual(e, f, ['nome', 'nota'])));
+    def.exemploLimpo = true;
+    guardar();
+    return antes !== JSON.stringify(estado);
+  }
+
   function carregar() {
     try {
       const txt = localStorage.getItem(CHAVE);
@@ -159,7 +191,7 @@ const Dados = (() => {
         if (obj && obj.versao === VERSAO) { estado = obj; return estado; }
       }
     } catch (e) { /* sem localStorage ou dados estragados: começa do exemplo */ }
-    estado = exemplo();
+    estado = inicial();
     guardar();
     return estado;
   }
@@ -176,10 +208,8 @@ const Dados = (() => {
   // o carteiro traz o estado do servidor e substitui o do telemóvel
   function substituir(novo) { estado = { ...novo, versao: VERSAO }; guardarLocal(); }
 
-  function reporExemplo() { estado = exemplo(); guardar(); }
   function apagarTudo() {
-    const ex = exemplo();
-    estado = { ...ex, barbeiros: [], clientes: [], marcacoes: [], stock: [], compras: [], faltas: [] };
+    estado = inicial();
     guardar();
   }
   function importar(txt) {
@@ -194,7 +224,7 @@ const Dados = (() => {
 
   return {
     get estado() { return estado; },
-    CORES, carregar, guardar, guardarLocal, substituir, reporExemplo, apagarTudo, importar, exportar, ouvir,
+    CORES, carregar, guardar, guardarLocal, substituir, limparExemplo, apagarTudo, importar, exportar, ouvir,
     hoje, somaDias, dataISO, id, pad, feriado,
   };
 })();

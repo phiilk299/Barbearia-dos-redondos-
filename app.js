@@ -142,7 +142,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v19 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v21 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -178,7 +178,7 @@
     try {
       await Sinc.entrar(email, pass);
       await Sinc.arrancar();
-      atualizarHorario();
+      arrumar();
       ui.pagina = 'agenda'; ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); toast('Agenda ligada');
     } catch (e) {
       const msg = /invalid login|invalid_credentials/i.test(e.message || '') ? 'Email ou password errados.' : /fetch|network/i.test(e.message || '') ? 'Sem ligação à internet.' : `Não deu: ${e.message || e}`;
@@ -263,7 +263,7 @@
       .sort((a, b) => (b.u.localeCompare(a.u)) || a.c.nome.localeCompare(b.c.nome, 'pt'))
       .map((x) => x.c);
     return `<div class="pagina">
-      <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} · últimos primeiro</span></div>
+      <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} · últimos primeiro</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="pesquisa">${I.lupa}<input id="pesq-clientes" type="search" placeholder="Nome ou telefone" value="${esc(ui.pesquisa)}" autocomplete="off"></div>
       <div class="lista">
         ${lista.length === 0 ? `<div class="vazio">${I.clientes}<div>${q ? 'Nenhum cliente com esse nome.' : 'Ainda sem clientes.'}</div>${q ? `<button class="botao" style="margin-top:10px" data-acao="novo-cliente" data-nome="${esc(ui.pesquisa)}">Criar “${esc(ui.pesquisa)}”</button>` : ''}</div>` : ''}
@@ -333,7 +333,7 @@
   function ecraServicos() {
     const lista = E().servicos;
     return `<div class="pagina">
-      <div class="cabeca"><h2>Serviços</h2><button class="botao pequeno primario" data-acao="editar-servico">${I.mais_} Novo</button></div>
+      <div class="cabeca"><h2>Serviços</h2><button class="botao pequeno primario" data-acao="editar-servico">${I.mais_} Novo</button><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.servicos}<div>Sem serviços. Cria o primeiro.</div></div>` : lista.map((s) => `
         <button class="item ${s.ativo === false ? 'riscado' : ''}" data-acao="editar-servico" data-id="${s.id}">
           <div class="avatar">${I.tesoura}</div>
@@ -377,7 +377,7 @@
       <div class="corpo ${c.feito ? 'riscado' : ''}"><div class="nome" ${c.feito ? 'style="text-decoration:line-through;color:var(--texto-2)"' : ''}>${esc(c.nome)}</div>${c.nota ? `<div class="det">${esc(c.nota)}</div>` : ''}</div>
       <button class="botao-icone" data-acao="compra-apagar" data-id="${c.id}" aria-label="Remover">${I.lixo}</button></div>`;
     return `<div class="pagina">
-      <div class="cabeca"><h2>Compras</h2><span class="meta">${porFazer.length} por comprar</span></div>
+      <div class="cabeca"><h2>Compras</h2><span class="meta">${porFazer.length} por comprar</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <form id="f-compra" class="pesquisa" style="padding-right:4px">${I.carrinho}<input id="compra-nome" placeholder="Adicionar à lista (ex.: pomada, 3 un)" autocomplete="off"><button class="botao pequeno primario" type="submit">Adicionar</button></form>
       <div class="lista">${porFazer.length === 0 ? `<div class="vazio">${I.carrinho}<div>Nada para comprar.</div></div>` : porFazer.map(item).join('')}</div>
       ${feitas.length ? `<div class="sec-titulo">Compradas</div><div class="lista">${feitas.map(item).join('')}</div><button class="botao largo" style="margin-top:10px" data-acao="compras-limpar">Limpar compradas</button>` : ''}
@@ -391,7 +391,7 @@
     const q = normal(ui.pesquisaStock);
     const lista = E().stock.filter((p) => !q || normal(p.nome).includes(q)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
     return `<div class="pagina">
-      <div class="cabeca"><h2>Stock</h2><button class="botao pequeno primario" data-acao="editar-produto">${I.mais_} Produto</button></div>
+      <div class="cabeca"><h2>Stock</h2><button class="botao pequeno primario" data-acao="editar-produto">${I.mais_} Produto</button><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="pesquisa">${I.lupa}<input id="pesq-stock" type="search" placeholder="Procurar produto" value="${esc(ui.pesquisaStock)}" autocomplete="off"></div>
       <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.caixa}<div>Sem produtos.</div></div>` : lista.map((p) => `
         <div class="item">
@@ -427,7 +427,7 @@
     const st = emFaltaStock();
     const jaNasCompras = (nome) => E().compras.some((c) => !c.feito && normal(c.nome) === normal(nome));
     return `<div class="pagina">
-      <div class="cabeca"><h2>Em falta</h2><span class="meta">${contarEmFalta()} coisas</span></div>
+      <div class="cabeca"><h2>Em falta</h2><span class="meta">${contarEmFalta()} coisas</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <form id="f-falta" class="pesquisa" style="padding-right:4px">${I.alerta}<input id="falta-nome" placeholder="Falta algo? (ex.: lâmpada, cadeira 2 avariada)" autocomplete="off"><button class="botao pequeno primario" type="submit">Anotar</button></form>
       <div class="sec-titulo">Stock abaixo do mínimo</div>
       <div class="lista">${st.length === 0 ? '<div class="vazio">Stock em dia.</div>' : st.map((p) => `
@@ -448,7 +448,7 @@
     const opcoesHora = (sel) => horas.map((m) => `<option value="${m}" ${m === sel ? 'selected' : ''}>${hm(m)}</option>`).join('');
     const instalavel = !window.matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
     return `<div class="pagina">
-      <div class="cabeca"><h2>Definições</h2></div>
+      <div class="cabeca"><h2>Definições</h2><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       ${instalavel ? `<div class="cartao instalar"><h3>Instalar no telemóvel</h3>
         <div style="font-size:14px">Para abrir como app, com ícone no ecrã inicial:</div>
         <ol><li><b>iPhone</b> (Safari): botão Partilhar → “Adicionar ao ecrã principal”.</li><li><b>Android</b> (Chrome): menu ⋮ → “Instalar aplicação” ou “Adicionar ao ecrã inicial”.</li></ol>
@@ -481,7 +481,7 @@
       <div class="cartao"><h3>Dados</h3>
         <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">${Sinc.ativo ? 'Exportar faz uma cópia de segurança da agenda toda em ficheiro.' : 'Nesta amostra os dados ficam guardados neste telemóvel. Exporta para fazer cópia ou passar para outro.'}</div>
         <div class="acoes"><button class="botao" data-acao="exportar">Exportar</button><label class="botao" style="cursor:pointer">Importar<input type="file" id="d-importar" accept="application/json,.json" class="oculto"></label></div>
-        <div class="acoes"><button class="botao" data-acao="repor-exemplo">Repor exemplo</button><button class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button></div>
+        <div class="acoes"><button class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button></div>
       </div>
       <p class="vazio" style="font-size:12px;padding:8px">Agenda Barbearia · versão de amostra</p>
       <p class="vazio" id="diag" style="font-size:11px;padding:0 8px 8px;line-height:1.5"></p>
@@ -729,7 +729,6 @@
       case 'apagar-barbeiro': apagarBarbeiro(id); break;
       case 'dia-toggle': { const i = Number(el.dataset.i); const df = E().definicoes.diasFechados; const k = df.indexOf(i); if (k >= 0) df.splice(k, 1); else df.push(i); Dados.guardar(); desenhar(); break; }
       case 'exportar': exportar(); break;
-      case 'repor-exemplo': if (await confirmar('Repor dados de exemplo?', 'Apaga o que está neste telemóvel e volta à amostra.', 'Repor', true)) { Dados.reporExemplo(); ui.data = Dados.hoje(); ui.filtro = 'todos'; desenhar(); } break;
       case 'apagar-tudo': if (await confirmar('Apagar tudo?', 'Fica vazio: sem barbeiros, clientes nem marcações.', 'Apagar tudo', true)) { Dados.apagarTudo(); ui.filtro = 'todos'; desenhar(); } break;
       case 'sair': if (await confirmar('Sair desta conta?', 'A agenda deixa de aparecer neste telemóvel até voltares a entrar.', 'Sair', true)) { await Sinc.sair(); ui.pagina = 'entrar'; desenhar(); } break;
       case 'instalar': if (ui.promptInstalar) { ui.promptInstalar.prompt(); ui.promptInstalar = null; } break;
@@ -799,6 +798,7 @@
     if (d.fecho === 19 * 60) d.fecho = 22 * 60;
     d.horario = 2; Dados.guardar();
   };
+  const arrumar = () => { atualizarHorario(); if (Dados.limparExemplo()) toast('Dados de exemplo removidos'); };
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => formMarcacao({});
   // a agenda partilhada: se houver ligação configurada, é preciso entrar
@@ -812,10 +812,10 @@
     Sinc.sessaoAtual().then(async (s) => {
       if (!s) return;
       ui.pagina = 'agenda'; desenhar();
-      try { await Sinc.arrancar(); atualizarHorario(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
+      try { await Sinc.arrancar(); arrumar(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
       ui.jaRolou = false; desenhar();
     });
-  } else { atualizarHorario(); desenhar(); }
+  } else { arrumar(); desenhar(); }
   // a linha "agora" e o resumo mexem-se com o relógio
   setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta')) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
