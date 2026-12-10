@@ -4,7 +4,7 @@
 // mesmo sem rede. Quando se publica uma versão nova, muda-se o número da
 // VERSAO abaixo e o porteiro troca os ficheiros guardados.
 // ============================================================================
-const VERSAO = 'barbearia-v23';
+const VERSAO = 'barbearia-v24';
 const FICHEIROS = ['./', './index.html', './estilos.css', './app.js', './dados.js', './config.js', './sincronizacao.js', './manifest.webmanifest',
   './icones/logo.png', './icones/icone-192.png', './icones/icone-512.png', './icones/apple-touch-icon.png'];
 
