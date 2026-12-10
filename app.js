@@ -145,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v41 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v42 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -875,7 +875,7 @@
         if (id === Sinc.espaco) { fecharFolha(); break; }
         fecharFolha(); toast('A mudar de agenda…');
         try { await Sinc.mudarEspaco(id); ui.pagina = 'agenda'; ui.vista = 'dia'; ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); toast(`Agenda: ${E().definicoes.nome}`); }
-        catch (e) { toast(`Não deu: ${e.message || 'sem rede'}`); desenhar(); }
+        catch (e) { toast(e.message || 'Sem rede: não dá para mudar de agenda agora.'); desenhar(); }
         break;
       }
       case 'sair': if (await confirmar('Sair desta conta?', 'A agenda deixa de aparecer neste telemóvel até voltares a entrar.', 'Sair', true)) { await Sinc.sair(); ui.pagina = 'entrar'; desenhar(); } break;

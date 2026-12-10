@@ -78,15 +78,27 @@ const Sinc = (() => {
   const mapaDe = (linhas) => { const m = {}; linhas.forEach((l) => { m[chave(l.colecao, l.id)] = JSON.stringify(l.dados); }); return m; };
 
   // --- arranque: descarregar tudo e ficar à escuta -------------------------
+  const ESPACOS_LOCAL = 'barbearia.espacos.v1';   // a última lista de agendas conhecida (para o menu funcionar sem rede)
+  function lerEspacosGuardados() { try { const l = JSON.parse(localStorage.getItem(ESPACOS_LOCAL)); return Array.isArray(l) && l.length ? l : null; } catch (e) { return null; } }
   async function descobrirEspaco() {
-    espacos = [];
-    try {
-      const { data } = await cliente.from('membros').select('espaco,nome').eq('user_id', sessao.user.id).order('espaco');
-      if (data && data.length) espacos = data.map((x) => ({ espaco: x.espaco, nome: x.nome || '' }));
-    } catch (e) { /* sem tabela de membros: é tudo da barbearia */ }
-    if (!espacos.length) espacos = [{ espaco: 'barbearia', nome: '' }];
     let anterior = null; try { anterior = localStorage.getItem(ESPACO_LOCAL); } catch (e) { /* ignora */ }
-    const escolhido = espacos.find((x) => x.espaco === anterior) || espacos.find((x) => x.espaco === 'barbearia') || espacos[0];
+    let lista = null;
+    try {
+      const { data, error } = await cliente.from('membros').select('espaco,nome').eq('user_id', sessao.user.id).order('espaco');
+      if (error) throw error;
+      lista = data && data.length ? data.map((x) => ({ espaco: x.espaco, nome: x.nome || '' })) : [{ espaco: 'barbearia', nome: '' }];
+    } catch (e) { lista = null; }
+    if (!lista) {
+      // SEM REDE (ou sem resposta): fica-se exatamente como se estava. Nunca se mexe nos dados do telemóvel
+      // sem o servidor confirmar a que agendas este login tem acesso.
+      espacos = lerEspacosGuardados() || [{ espaco: anterior || 'barbearia', nome: '' }];
+      const esc = espacos.find((x) => x.espaco === anterior) || espacos[0];
+      espaco = esc.espaco; nomeEspaco = esc.nome || '';
+      return;
+    }
+    espacos = lista;
+    try { localStorage.setItem(ESPACOS_LOCAL, JSON.stringify(lista)); } catch (e) { /* ignora */ }
+    const escolhido = lista.find((x) => x.espaco === anterior) || lista.find((x) => x.espaco === 'barbearia') || lista[0];
     usarEspaco(escolhido, anterior);
   }
   function usarEspaco(esc, anterior) {
@@ -98,13 +110,16 @@ const Sinc = (() => {
     try { localStorage.setItem(ESPACO_LOCAL, espaco); } catch (e) { /* ignora */ }
   }
   // Mudar para outra agenda a que este login tem acesso (precisa de rede).
+  // Primeiro lê-se a outra agenda; só se isso correr bem é que se larga a atual.
   async function mudarEspaco(nomeDoEspaco) {
     const esc = espacos.find((x) => x.espaco === nomeDoEspaco); if (!esc || esc.espaco === espaco) return false;
     await enviarPendentes();
     const p = lerPendentes(); if (Object.keys(p.upserts).length || Object.keys(p.apagar).length) throw new Error('Há alterações por enviar; tenta quando houver rede.');
+    let linhas;
+    try { linhas = await lerLinhas(esc.espaco); } catch (e) { throw new Error('Sem rede: não dá para mudar de agenda agora.'); }
     pararTempoReal();
     usarEspaco(esc, espaco);
-    await carregarRemoto();
+    await aplicarLinhas(linhas);
     ouvirTempoReal();
     return true;
   }
@@ -115,9 +130,12 @@ const Sinc = (() => {
     ouvirTempoReal();
     enviarPendentes();
   }
-  async function carregarRemoto() {
-    const { data, error } = await cliente.from('itens').select('colecao,id,dados').eq('espaco', espaco);
-    if (error) { avisar('sem-rede'); throw error; }
+  async function lerLinhas(esp) {
+    const { data, error } = await cliente.from('itens').select('colecao,id,dados').eq('espaco', esp);
+    if (error) throw error;
+    return data || [];
+  }
+  async function aplicarLinhas(data) {
     if (data.length === 0) {
       // espaço vazio: o primeiro telemóvel a entrar envia o que tem (numa agenda pessoal, com o nome dela)
       if (nomeEspaco) { Dados.estado.definicoes.nome = nomeEspaco; Dados.guardarLocal(); }
@@ -128,6 +146,11 @@ const Sinc = (() => {
     instantaneo = mapaDe(data);
     Dados.substituir(estadoDeLinhas(data, Dados.estado));
     avisar('ao-vivo');
+  }
+  async function carregarRemoto() {
+    let data;
+    try { data = await lerLinhas(espaco); } catch (e) { avisar('sem-rede'); throw e; }
+    await aplicarLinhas(data);
   }
   async function recarregar() {
     if (!ativo || !sessao) return;
