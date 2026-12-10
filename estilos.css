@@ -30,7 +30,13 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--fundo); }
+/* iOS 26 (app instalada, barra de estado translúcida): o iOS encurta a página pela altura
+   da barra de cima e fica uma faixa preta em baixo (WebKit 301108). Com a página pelo
+   menos tão alta como o ecrã, o iOS devolve a altura toda. O min() não faz nada quando
+   o bug não existe. */
+@media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
+html.instalada { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body, button, a, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, .textarea-exportar { -webkit-user-select: text; user-select: text; }
@@ -62,7 +68,7 @@ h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: 0.
 .vidro { background: var(--vidro); backdrop-filter: var(--desfoque); -webkit-backdrop-filter: var(--desfoque); border: 1px solid var(--borda); }
 
 /* --- a moldura da app ---------------------------------------------------- */
-#app { position: fixed; left: 0; right: 0; top: 0; height: var(--altura-ecra, 100%); display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; z-index: 1; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; z-index: 1; }
 .topo {
   display: flex; align-items: center; gap: 12px;
   padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
@@ -158,8 +164,11 @@ button.pilula { cursor: pointer; }
 .voltar-hoje { text-align: center; margin: 0 0 6px; }
 .voltar-hoje button { font-size: 13px; font-weight: 600; color: var(--texto); background: var(--vidro-2); border: 1px solid var(--borda); border-radius: 15px; height: 30px; padding: 0 14px; }
 .agenda { padding: 0 12px 0 0; }
-.cabecalho-colunas { display: flex; margin-left: 48px; gap: 6px; position: sticky; top: 0; z-index: 3; padding: 4px 0 8px; background: linear-gradient(180deg, var(--fundo) 60%, transparent); }
-.cabecalho-colunas .col { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 600; padding: 8px 4px 6px; border-radius: 16px; background: var(--vidro); backdrop-filter: var(--desfoque); -webkit-backdrop-filter: var(--desfoque); border: 1px solid var(--borda); border-top: 1px solid var(--borda); box-shadow: inset 0 2px 0 currentColor, 0 0 18px -6px currentColor; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texto); }
+.cabecalho-colunas { display: flex; margin-left: 48px; gap: 6px; position: sticky; top: 0; z-index: 3; padding: 8px 0 6px; background: linear-gradient(180deg, var(--fundo) 60%, transparent); }
+.cabecalho-colunas .col { flex: 1; min-width: 0; text-align: center; font-size: 16px; font-weight: 600; padding: 6px 4px 4px; border: 0; background: none; color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 14px; }
+.cabecalho-colunas .col:active { background: var(--vidro-2); }
+.cabecalho-colunas .col .ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 10px currentColor; }
+.cabecalho-colunas .todos { flex: none; align-self: center; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--borda); background: var(--vidro-2); color: var(--texto-2); font-size: 13px; font-weight: 600; margin-right: 6px; }
 .cabecalho-colunas .col small { display: block; font-weight: 500; color: var(--texto-3); font-size: 11px; }
 .grelha { display: flex; position: relative; }
 .horas { width: 48px; flex: none; position: relative; }
@@ -212,13 +221,16 @@ button.pilula { cursor: pointer; }
 #folha .conteudo { overflow-y: auto; padding: 4px 18px calc(20px + env(safe-area-inset-bottom)); }
 .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .campo label { font-size: 13px; font-weight: 600; color: var(--texto-2); padding-left: 6px; }
-.campo input, .campo select, .campo textarea { background: var(--vidro-2); border: 1px solid var(--borda); border-radius: 22px; min-height: 46px; padding: 8px 16px; width: 100%; outline: none; }
+.campo input, .campo select, .campo textarea { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; background: var(--vidro-2); border: 1px solid var(--borda); border-radius: 22px; min-height: 46px; padding: 8px 16px; width: 100%; outline: none; }
 .campo input::placeholder, .campo textarea::placeholder { color: var(--texto-3); }
 .campo input:focus, .campo select:focus, .campo textarea:focus { border-color: rgba(255,255,255,0.45); background: var(--vidro); }
 .campo textarea { min-height: 80px; resize: vertical; border-radius: 18px; }
 .campo select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--texto-2) 50%), linear-gradient(135deg, var(--texto-2) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+.campo input[type=date], .campo input[type=time] { display: block; text-align: left; -webkit-text-align: left; }
+.campo input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .campo input[type=file] { padding: 7px 10px; border-radius: 18px; }
-.linha-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.linha-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.linha-campos .campo { min-width: 0; }
 .campo .ajuda { font-size: 12px; color: var(--texto-3); padding-left: 6px; }
 .aviso-caixa { background: rgba(255,159,10,0.16); border: 1px solid rgba(255,159,10,0.45); color: #ffc46b; border-radius: 16px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
 .acoes { display: flex; gap: 8px; margin-top: 8px; }

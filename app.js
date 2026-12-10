@@ -213,16 +213,11 @@
         <button class="botao-icone" data-acao="dia" data-n="1" aria-label="Dia seguinte">${I.seta_d}</button>
       </div>
       ${data !== hoje ? `<div class="voltar-hoje"><button data-acao="hoje">Voltar a hoje</button></div>` : ''}
-      <div class="pagina" style="padding-top:0;padding-bottom:4px">
-        <div class="chips">
-          <button class="chip ${ui.filtro === 'todos' ? 'ativo' : ''}" data-acao="filtro" data-id="todos">Todos</button>
-          ${barbs.map((b) => `<button class="chip ${ui.filtro === b.id ? 'ativo' : ''}" data-acao="filtro" data-id="${b.id}"><span class="ponto" style="background:${b.cor}"></span>${esc(b.nome)}${d.euSou === b.id ? ' (eu)' : ''}</button>`).join('')}
-        </div>
-      </div>
       ${barbs.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.<br>Adiciona-os em <button class="botao pequeno" data-acao="ir" data-pagina="definicoes" style="margin-top:8px">Definições</button></div></div>` : `
       <div class="agenda">
         <div class="cabecalho-colunas">
-          ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<div class="col" style="color:${b.cor}"><span style="color:#fff">${esc(b.nome)}</span><small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></div>`; }).join('')}
+          ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<button class="col" data-acao="filtro" data-id="${ui.filtro === b.id ? 'todos' : b.id}" aria-label="${ui.filtro === b.id ? 'Ver todos os barbeiros' : 'Ver só ' + esc(b.nome)}"><span class="ponto" style="background:${b.cor};color:${b.cor}"></span>${esc(b.nome)}${d.euSou === b.id ? ' <small style="display:inline;color:var(--texto-3)">(eu)</small>' : ''}<small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></button>`; }).join('')}
+          ${ui.filtro !== 'todos' ? `<button class="todos" data-acao="filtro" data-id="todos">Todos</button>` : ''}
         </div>
         <div class="grelha" style="height:${altura}">
           <div class="horas">${horas.map((h) => `<div style="top:${posicao(h * 60)}">${Dados.pad(h)}:00</div>`).join('')}</div>
@@ -811,16 +806,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();
   // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
-  const ajustarAltura = () => {
-    const vv = window.visualViewport ? window.visualViewport.height : 0;
-    const h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, vv || 0);
-    document.documentElement.style.setProperty('--altura-ecra', `${Math.round(h)}px`);
-    if (window.scrollY) window.scrollTo(0, 0);
-  };
-  ajustarAltura();
-  window.addEventListener('resize', ajustarAltura); window.addEventListener('orientationchange', () => setTimeout(ajustarAltura, 300));
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarAltura);
-  document.addEventListener('focusout', () => setTimeout(ajustarAltura, 250));
+  if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('instalada');
+  // o teclado do iOS às vezes deixa a página deslocada; volta ao topo quando fecha
+  const reporTopo = () => { if (window.scrollY) window.scrollTo(0, 0); };
+  window.addEventListener('resize', reporTopo); window.addEventListener('orientationchange', () => setTimeout(reporTopo, 300));
+  document.addEventListener('focusout', () => setTimeout(reporTopo, 250));
   // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));
   document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
