@@ -103,8 +103,9 @@ const Dados = (() => {
       definicoes: {
         nome: 'Barbearia dos Redondos',
         logo: '',               // imagem em data: URL, escolhida em Definições
-        abertura: 9 * 60,       // 09:00
-        fecho: 19 * 60,         // 19:00
+        abertura: 6 * 60,       // 06:00
+        fecho: 22 * 60,         // 22:00
+        horario: 2,             // versão do horário por omissão (para atualizar agendas antigas)
         diasFechados: [0],      // 0 = domingo
         passo: 15,              // minutos entre horas possíveis
         euSou: '',              // o barbeiro deste telemóvel (id)

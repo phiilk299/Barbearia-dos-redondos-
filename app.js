@@ -142,7 +142,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v17 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v19 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -178,6 +178,7 @@
     try {
       await Sinc.entrar(email, pass);
       await Sinc.arrancar();
+      atualizarHorario();
       ui.pagina = 'agenda'; ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); toast('Agenda ligada');
     } catch (e) {
       const msg = /invalid login|invalid_credentials/i.test(e.message || '') ? 'Email ou password errados.' : /fetch|network/i.test(e.message || '') ? 'Sem ligação à internet.' : `Não deu: ${e.message || e}`;
@@ -212,12 +213,17 @@
         <div class="data"><button data-acao="escolher-data"><strong>${diaSemana(data)}, ${dataBonita(data)}</strong><span>${sub}</span></button></div>
         <button class="botao-icone" data-acao="dia" data-n="1" aria-label="Dia seguinte">${I.seta_d}</button>
       </div>
-      ${data !== hoje ? `<div class="voltar-hoje"><button data-acao="hoje">Voltar a hoje</button></div>` : ''}
+      <div class="linha-mostrar">
+        <label class="seletor-mostrar" aria-label="Quem mostrar"><select data-mostrar>
+          <option value="todos" ${ui.filtro === 'todos' ? 'selected' : ''}>Todos</option>
+          ${barbs.map((b) => `<option value="${b.id}" ${ui.filtro === b.id ? 'selected' : ''}>${esc(b.nome)}${d.euSou === b.id ? ' (eu)' : ''}</option>`).join('')}
+        </select></label>
+        ${data !== hoje ? `<button class="voltar-hoje" data-acao="hoje">Voltar a hoje</button>` : ''}
+      </div>
       ${barbs.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.<br>Adiciona-os em <button class="botao pequeno" data-acao="ir" data-pagina="definicoes" style="margin-top:8px">Definições</button></div></div>` : `
       <div class="agenda">
         <div class="cabecalho-colunas">
           ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<button class="col" data-acao="filtro" data-id="${ui.filtro === b.id ? 'todos' : b.id}" aria-label="${ui.filtro === b.id ? 'Ver todos os barbeiros' : 'Ver só ' + esc(b.nome)}"><span class="ponto" style="background:${b.cor};color:${b.cor}"></span>${esc(b.nome)}${d.euSou === b.id ? ' <small style="display:inline;color:var(--texto-3)">(eu)</small>' : ''}<small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></button>`; }).join('')}
-          ${ui.filtro !== 'todos' ? `<button class="todos" data-acao="filtro" data-id="todos">Todos</button>` : ''}
         </div>
         <div class="grelha" style="height:${altura}">
           <div class="horas">${horas.map((h) => `<div style="top:${posicao(h * 60)}">${Dados.pad(h)}:00</div>`).join('')}</div>
@@ -743,6 +749,7 @@
       if (E().definicoes.fecho <= E().definicoes.abertura) E().definicoes.fecho = E().definicoes.abertura + 60;
       Dados.guardar(); if (t.tagName === 'SELECT') desenhar(); else desenharTopo();
     }
+    if (t.dataset.mostrar !== undefined) { ui.filtro = t.value; ui.jaRolou = true; desenhar(); }
     if (t.dataset.luz) { E().definicoes.luzes = { ...(E().definicoes.luzes || {}), [t.dataset.luz]: t.value }; Dados.guardar(); aplicarLuzes(); }
     if (t.id === 'd-importar' && t.files[0]) importarFicheiro(t.files[0]);
   });
@@ -783,6 +790,15 @@
 
   // arranque
   Dados.carregar();
+  // Horário por omissão passou a 06:00–22:00: agendas antigas (9–19) apanham o novo,
+  // uma vez só, e o telemóvel que o aplicar envia-o para os outros.
+  const atualizarHorario = () => {
+    const d = E().definicoes;
+    if ((d.horario || 1) >= 2) return;
+    if (d.abertura === 9 * 60) d.abertura = 6 * 60;
+    if (d.fecho === 19 * 60) d.fecho = 22 * 60;
+    d.horario = 2; Dados.guardar();
+  };
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => formMarcacao({});
   // a agenda partilhada: se houver ligação configurada, é preciso entrar
@@ -796,10 +812,10 @@
     Sinc.sessaoAtual().then(async (s) => {
       if (!s) return;
       ui.pagina = 'agenda'; desenhar();
-      try { await Sinc.arrancar(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
+      try { await Sinc.arrancar(); atualizarHorario(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
       ui.jaRolou = false; desenhar();
     });
-  } else desenhar();
+  } else { atualizarHorario(); desenhar(); }
   // a linha "agora" e o resumo mexem-se com o relógio
   setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta')) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
