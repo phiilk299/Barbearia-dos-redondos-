@@ -24,11 +24,24 @@ self.addEventListener('fetch', (ev) => {
     return;
   }
   if (url.origin !== self.location.origin) return; // o Supabase e o resto: deixa o browser tratar
-  ev.respondWith(
+  ev.respondWith((async () => {
+    const c = await caches.open(VERSAO);
+    const guardado = (await c.match(ev.request)) || (ev.request.mode === 'navigate' ? await c.match('./index.html') : null);
     // 'no-cache': pergunta sempre ao servidor se há versão nova (o GitHub Pages deixa o browser
     // reutilizar os ficheiros 10 minutos; sem isto, as atualizações demoravam a chegar)
-    fetch(ev.request, { cache: 'no-cache' }).then((resp) => {
-      const copia = resp.clone(); caches.open(VERSAO).then((c) => c.put(ev.request, copia)); return resp;
-    }).catch(() => caches.match(ev.request).then((r) => r || caches.match('./index.html')))
-  );
+    const rede = fetch(ev.request, { cache: 'no-cache' }).then((resp) => { if (resp && resp.ok) c.put(ev.request, resp.clone()); return resp; });
+    if (!guardado) return rede.catch(() => c.match('./index.html'));
+    // Há cópia guardada: dá-se à rede 2,5 s. Em chamada, ou com rede fraca, o pedido pode ficar
+    // pendurado sem falhar; passado esse tempo abre-se com o que está no telemóvel e a rede,
+    // se responder mais tarde, só atualiza a cópia para a próxima vez.
+    if (Date.now() < redeLentaAte) { rede.catch(() => {}); return guardado; }   // já vimos que está pendurada: não se espera outra vez
+    try { return await comTempo(rede, 2500); } catch (e) { redeLentaAte = Date.now() + 8000; rede.catch(() => {}); return guardado; }
+  })());
 });
+let redeLentaAte = 0;   // até quando se assume que a rede está pendurada
+function comTempo(p, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('sem resposta a tempo')), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
