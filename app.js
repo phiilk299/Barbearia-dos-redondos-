@@ -142,7 +142,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v15 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v16 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -807,10 +807,26 @@
   ui.ultimaHoje = Dados.hoje();
   // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
   if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('instalada');
-  // o teclado do iOS às vezes deixa a página deslocada; volta ao topo quando fecha
-  const reporTopo = () => { if (window.scrollY) window.scrollTo(0, 0); };
-  window.addEventListener('resize', reporTopo); window.addEventListener('orientationchange', () => setTimeout(reporTopo, 300));
-  document.addEventListener('focusout', () => setTimeout(reporTopo, 250));
+  // Teclado: as folhas e os diálogos passam a ocupar só a parte visível do ecrã,
+  // por isso sobem com o teclado em vez de ficarem tapados por ele.
+  const seguirTeclado = () => {
+    const vv = window.visualViewport;
+    const sobrepostos = [folha, $('#dialogo')];
+    if (!vv) return;
+    const teclado = window.innerHeight - vv.height > 80;
+    sobrepostos.forEach((el) => {
+      if (!el) return;
+      if (teclado) { el.style.top = `${Math.round(vv.offsetTop)}px`; el.style.height = `${Math.round(vv.height)}px`; }
+      else { el.style.top = ''; el.style.height = ''; }
+    });
+    if (teclado) {
+      const ativo = document.activeElement;
+      if (ativo && folha.contains(ativo)) setTimeout(() => ativo.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+    } else if (window.scrollY) window.scrollTo(0, 0);
+  };
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', seguirTeclado); window.visualViewport.addEventListener('scroll', seguirTeclado); }
+  window.addEventListener('orientationchange', () => setTimeout(seguirTeclado, 300));
+  document.addEventListener('focusout', () => setTimeout(seguirTeclado, 250));
   // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));
   document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
