@@ -16,12 +16,12 @@ servidos pelo GitHub Pages.
 - **Marcar** (botão dourado) — escreve o nome: se o cliente já existe aparece
   na lista; se não, cria-se na hora com o telefone. Avisa se o barbeiro já tem
   alguém àquela hora (mas deixa marcar na mesma).
-- **Clientes** — pesquisa por nome ou telefone, ficha com histórico de cortes,
-  notas ("gosta do degradê baixo"), ligar com um toque.
-- **Serviços** — nome, duração e preço. A duração preenche a marcação.
-- **Mais** → **Compras** (lista do que falta comprar), **Stock** (quantidades com
-  +/−), **Em falta** (o stock abaixo do mínimo entra sozinho; dá para anotar
-  avarias e passar para as compras), **Definições**.
+- **Menu** → **Clientes** (por ordem da última vez que lá estiveram; pesquisa
+  por nome ou telefone, ficha com histórico, notas, ligar com um toque),
+  **Serviços** (nome, duração e preço; a duração preenche a marcação),
+  **Compras** (lista do que falta comprar), **Stock** (quantidades com +/−),
+  **Em falta** (o stock abaixo do mínimo entra sozinho; dá para anotar avarias e
+  passar para as compras), **Definições**.
 - **Definições** — nome e logótipo da barbearia, **adicionar / editar / remover
   barbeiros** (com cor própria; ao remover, passa as marcações dele para outro),
   quem usa este telemóvel, horário e dias abertos, exportar / importar dados.

@@ -101,7 +101,7 @@
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
     document.querySelectorAll('.nav-fundo button').forEach((b) => {
       const p = b.dataset.pagina;
-      b.classList.toggle('ativo', p === ui.pagina || (p === 'mais' && ['compras', 'stock', 'falta', 'definicoes'].includes(ui.pagina)));
+      b.classList.toggle('ativo', p === ui.pagina || (p === 'mais' && ui.pagina !== 'agenda'));
     });
     const falta = contarEmFalta();
     const badge = $('.nav-fundo [data-pagina="mais"] .badge');
@@ -187,19 +187,25 @@
   }
   function ecraClientes() {
     const q = normal(ui.pesquisa);
+    const hojeISO = Dados.hoje();
+    // a última vez que lá esteve (marcação até hoje, sem contar faltas); quem nunca veio fica no fim, por nome
+    const ultimaVez = (c) => E().marcacoes.filter((m) => m.clienteId === c.id && m.data <= hojeISO && m.estado !== 'faltou')
+      .reduce((max, m) => (m.data + hm(m.inicio) > max ? m.data + hm(m.inicio) : max), '');
     const lista = E().clientes.filter((c) => !q || normal(c.nome).includes(q) || (c.telefone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+      .map((c) => ({ c, u: ultimaVez(c) }))
+      .sort((a, b) => (b.u.localeCompare(a.u)) || a.c.nome.localeCompare(b.c.nome, 'pt'))
+      .map((x) => x.c);
     return `<div class="pagina">
-      <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} no total</span></div>
+      <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} · últimos primeiro</span></div>
       <div class="pesquisa">${I.lupa}<input id="pesq-clientes" type="search" placeholder="Nome ou telefone" value="${esc(ui.pesquisa)}" autocomplete="off"></div>
       <div class="lista">
         ${lista.length === 0 ? `<div class="vazio">${I.clientes}<div>${q ? 'Nenhum cliente com esse nome.' : 'Ainda sem clientes.'}</div>${q ? `<button class="botao" style="margin-top:10px" data-acao="novo-cliente" data-nome="${esc(ui.pesquisa)}">Criar “${esc(ui.pesquisa)}”</button>` : ''}</div>` : ''}
         ${lista.map((c) => {
-          const v = visitasDe(c.id); const feitas = v.filter((m) => m.estado === 'feito'); const ultima = feitas[0];
+          const v = visitasDe(c.id); const feitas = v.filter((m) => m.estado === 'feito'); const ultima = v.find((m) => m.data <= hojeISO && m.estado !== 'faltou');
           const prox = v.filter((m) => m.estado === 'marcado' && m.data >= Dados.hoje()).slice(-1)[0];
           return `<button class="item" data-acao="abrir-cliente" data-id="${c.id}">
             <div class="avatar">${esc(iniciais(c.nome))}</div>
-            <div class="corpo"><div class="nome">${esc(c.nome)}</div><div class="det">${esc(c.telefone || 'sem telefone')}${ultima ? ` · último corte ${dataBonita(ultima.data)}` : ''}</div></div>
+            <div class="corpo"><div class="nome">${esc(c.nome)}</div><div class="det">${ultima ? `Esteve cá ${ultima.data === hojeISO ? 'hoje' : dataBonita(ultima.data)} · ` : ''}${esc(c.telefone || 'sem telefone')}</div></div>
             <div class="dir">${prox ? `<span class="pilula bom">${dataBonita(prox.data)} ${hm(prox.inicio)}</span>` : `<span class="pilula num">${feitas.length} corte${feitas.length === 1 ? '' : 's'}</span>`}</div>
           </button>`;
         }).join('')}
@@ -700,6 +706,8 @@
     const falta = contarEmFalta();
     const op = (p, ic, t, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}</button>`;
     abrirFolha('Menu', `<div class="lista">
+      ${op('clientes', I.clientes, 'Clientes', `<span class="pilula num">${E().clientes.length}</span>`)}
+      ${op('servicos', I.servicos, 'Serviços')}
       ${op('compras', I.carrinho, 'Compras', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
       ${op('stock', I.caixa, 'Stock')}
       ${op('falta', I.alerta, 'Em falta', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
@@ -717,9 +725,7 @@
   Dados.carregar();
   $('.nav-fundo').innerHTML = `
     <button data-acao="nav" data-pagina="agenda">${I.agenda}Agenda</button>
-    <button data-acao="nav" data-pagina="clientes">${I.clientes}Clientes</button>
-    <button data-acao="nav" data-pagina="servicos">${I.servicos}Serviços</button>
-    <button data-acao="mais" data-pagina="mais">${I.mais}Mais<span class="badge oculto"></span></button>`;
+    <button data-acao="mais" data-pagina="mais">${I.mais}Menu<span class="badge oculto"></span></button>`;
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => formMarcacao({});
   desenhar();
