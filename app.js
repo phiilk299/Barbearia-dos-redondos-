@@ -108,7 +108,7 @@
     badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
     desenharTopo();
     const semFab = ui.pagina !== 'agenda' && ui.pagina !== 'clientes';
-    $('#fab').classList.toggle('oculto', semFab); $('#fab-brilho').classList.toggle('oculto', semFab);
+    $('#fab-caixa').classList.toggle('oculto', semFab);
     if (ui.pagina === 'agenda') rolarParaAgora();
   }
   function desenharTopo() {

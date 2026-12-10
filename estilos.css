@@ -26,7 +26,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
 /* app, não página web: sem selecionar texto, sem menu de toque longo, sem zoom por duplo toque */
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body, button, a, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -49,7 +49,8 @@ h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 600; text-transform:
 .cortado { clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte)); }
 
 /* --- a moldura da app ---------------------------------------------------- */
-#app { height: 100%; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; position: relative; }
+/* fixo às quatro bordas do ecrã: ocupa sempre tudo, mesmo quando o iPhone se engana na altura */
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; }
 .topo {
   display: flex; align-items: center; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -75,16 +76,17 @@ main#ecra { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scro
 .nav-fundo button.ativo svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento) 60%, transparent)); color: var(--acento); }
 .nav-fundo button .badge { position: absolute; top: 5px; margin-left: 30px; background: var(--mau); color: #fff; font-family: var(--fonte); font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; letter-spacing: 0; }
 
+#fab-caixa { position: absolute; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }
+#fab, #fab-brilho { clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte)); }
 #fab {
-  position: absolute; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5;
-  height: 50px; padding: 0 22px 0 18px; background: var(--acento); color: var(--acento-texto);
+  position: relative; height: 50px; padding: 0 22px 0 18px; color: var(--acento-texto);
   font-family: var(--fonte-titulo); font-weight: 600; font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
   display: flex; align-items: center; gap: 8px;
   background: linear-gradient(135deg, #e0c46a, var(--acento) 55%, #a8893a);
-  clip-path: polygon(var(--corte) 0, 100% 0, 100% calc(100% - var(--corte)), calc(100% - var(--corte)) 100%, 0 100%, 0 var(--corte));
 }
 #fab svg { width: 20px; height: 20px; }
-#fab-brilho { position: absolute; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 150px; height: 50px; z-index: 4; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 28px color-mix(in srgb, var(--acento) 35%, transparent); }
+/* o brilho: uma cópia do botão, desfocada, por trás */
+#fab-brilho { position: absolute; inset: -4px; background: var(--acento); filter: blur(14px); opacity: .45; pointer-events: none; }
 
 /* --- peças comuns -------------------------------------------------------- */
 .pagina { padding: 14px 16px 8px; }
