@@ -13,7 +13,7 @@ const Dados = (() => {
   const VERSAO = 2;
 
   // Cores à escolha para os barbeiros (ver Definições → Barbeiros)
-  const CORES = ['#d2a95a', '#5aa9d2', '#7fbf6a', '#d27a5a', '#b07ad2', '#5ad2b8', '#d25a95', '#9aa0a6'];
+  const CORES = ['#c9a84c', '#6b9bd1', '#7fb27a', '#d9864a', '#a98bd1', '#5fb8b0', '#d1605f', '#9aa0a6'];
 
   let estado = null;
   const ouvintes = new Set();
