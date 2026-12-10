@@ -14,7 +14,7 @@
 (() => {
   const E = () => Dados.estado;
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
-  const ui = { pagina: 'agenda', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
+  const ui = { pagina: 'agenda', vista: 'dia', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
   let arr = null;   // marcação a ser arrastada na agenda (ver mais abaixo)
 
   // ---------------------------------------------------------------- 1) ajudas
@@ -23,6 +23,7 @@
   const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const DIAS_C = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const MESES_L = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const dataObj = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
   const dataBonita = (iso) => { const d = dataObj(iso); return `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
   const diaSemana = (iso) => DIAS[dataObj(iso).getDay()];
@@ -144,7 +145,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v28 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v29 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -191,7 +192,51 @@
 
   // --- Agenda ---------------------------------------------------------------
   const marcacoesDoDia = (data) => E().marcacoes.filter((m) => m.data === data).sort((a, b) => a.inicio - b.inicio);
+  // Vista do mês: um calendário com o número de marcações por dia. Tocar num dia abre-o.
+  function ecraMes() {
+    const d = E().definicoes, hoje = Dados.hoje();
+    const base = dataObj(ui.data); const ano = base.getFullYear(), mes = base.getMonth();
+    const primeiro = new Date(ano, mes, 1), nDias = new Date(ano, mes + 1, 0).getDate();
+    const desloc = (primeiro.getDay() + 6) % 7;   // semana a começar à segunda
+    const barbs = barbeirosAtivos();
+    const porDia = {};
+    E().marcacoes.forEach((m) => { if (ui.filtro !== 'todos' && m.barbeiroId !== ui.filtro) return; if (m.estado === 'faltou') return; (porDia[m.data] = porDia[m.data] || []).push(m); });
+    const celulas = [];
+    for (let i = 0; i < desloc; i++) celulas.push('<span class="dia-mes fora"></span>');
+    for (let dia = 1; dia <= nDias; dia++) {
+      const iso = Dados.dataISO(new Date(ano, mes, dia)); const dow = new Date(ano, mes, dia).getDay();
+      const lista = porDia[iso] || []; const fer = Dados.feriado(iso);
+      const cores = []; barbs.forEach((b) => { if (lista.some((m) => m.barbeiroId === b.id) && cores.length < 4) cores.push(b.cor); });
+      const cls = ['dia-mes', iso === hoje ? 'hoje' : '', iso === ui.data ? 'sel' : '', d.diasFechados.includes(dow) ? 'fechado' : '', fer ? 'feriado' : '', iso < hoje ? 'passado' : ''].filter(Boolean).join(' ');
+      celulas.push(`<button class="${cls}" data-acao="ir-dia" data-data="${iso}" aria-label="${dia} ${MESES_L[mes]}${fer ? ', ' + esc(fer) : ''}${lista.length ? ', ' + lista.length + ' marcações' : ''}">
+        <span class="num">${dia}</span>${lista.length ? `<span class="qtd">${lista.length}</span>` : ''}
+        <span class="pontos">${cores.map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`);
+    }
+    const feriados = []; for (let dia = 1; dia <= nDias; dia++) { const iso = Dados.dataISO(new Date(ano, mes, dia)); const f = Dados.feriado(iso); if (f) feriados.push(`${dia} · ${f}`); }
+    const total = Object.keys(porDia).filter((k) => k.startsWith(`${ano}-${Dados.pad(mes + 1)}`)).reduce((s, k) => s + porDia[k].length, 0);
+    return `
+      <div class="dia-nav">
+        <button class="botao-icone" data-acao="mes" data-n="-1" aria-label="Mês anterior">${I.seta_e}</button>
+        <div class="data"><button data-acao="vista" data-v="dia"><strong>${MESES_L[mes]} ${ano}</strong><span>${total} marcaç${total === 1 ? 'ão' : 'ões'} <i>·</i> toca num dia</span></button></div>
+        <button class="botao-icone" data-acao="mes" data-n="1" aria-label="Mês seguinte">${I.seta_d}</button>
+      </div>
+      <div class="linha-mostrar">
+        <label class="seletor-mostrar" aria-label="Quem mostrar"><select data-mostrar>
+          <option value="todos" ${ui.filtro === 'todos' ? 'selected' : ''}>Todos</option>
+          ${barbs.map((b) => `<option value="${b.id}" ${ui.filtro === b.id ? 'selected' : ''}>${esc(b.nome)}${d.euSou === b.id ? ' (eu)' : ''}</option>`).join('')}
+        </select></label>
+        <span style="display:flex;gap:8px"><button class="voltar-hoje" data-acao="hoje">Hoje</button><button class="voltar-hoje" data-acao="vista" data-v="dia">Ver dia</button></span>
+      </div>
+      <div class="mes">
+        <div class="mes-sem">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((s) => `<span>${s}</span>`).join('')}</div>
+        <div class="mes-grelha">${celulas.join('')}</div>
+        ${feriados.length ? `<div class="mes-feriados">Feriados: ${feriados.map(esc).join(' · ')}</div>` : ''}
+        <div class="mes-dica">Pinça para fora para voltar ao dia · desliza para mudar de mês</div>
+      </div>`;
+  }
+
   function ecraAgenda() {
+    if (ui.vista === 'mes') return ecraMes();
     const d = E().definicoes;
     const data = ui.data, hoje = Dados.hoje();
     const dia = dataObj(data).getDay();
@@ -538,6 +583,7 @@
     return E().marcacoes.filter((o) => o.id !== m.id && o.data === m.data && o.barbeiroId === m.barbeiroId && o.estado !== 'faltou'
       && o.inicio < m.inicio + m.duracao && m.inicio < o.inicio + o.duracao);
   }
+  const fimDoMesSeguinte = (iso) => { const d = dataObj(iso); return Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + 2, 0)); };
   function formMarcacao(pre = {}) {
     const d = E().definicoes;
     const existente = pre.id ? porId(E().marcacoes, pre.id) : null;
@@ -566,6 +612,10 @@
           <div class="campo"><label for="m-data">Dia</label><input id="m-data" type="date" required value="${m.data}"></div>
           <div class="campo"><label for="m-hora">Hora</label><select id="m-hora">${horas.map((t) => `<option value="${t}" ${t === m.inicio ? 'selected' : ''}>${hm(t)}</option>`).join('')}</select></div>
         </div>
+        ${existente ? '' : `<div class="linha-campos">
+          <div class="campo"><label for="m-rep">Repetir</label><select id="m-rep"><option value="0">Não repete</option><option value="7">Todas as semanas</option><option value="14">De 2 em 2 semanas</option><option value="21">De 3 em 3 semanas</option><option value="28">De 4 em 4 semanas</option></select></div>
+          <div class="campo" id="m-ate-campo" style="visibility:hidden"><label for="m-ate">Até</label><input id="m-ate" type="date" value="${fimDoMesSeguinte(m.data)}"></div>
+        </div>`}
         <div class="linha-campos">
           <div class="campo"><label for="m-dur">Duração (min)</label><input id="m-dur" type="number" min="5" step="5" value="${m.duracao}" inputmode="numeric"></div>
           <div class="campo"><label for="m-nota">Nota</label><input id="m-nota" value="${esc(m.nota || '')}" placeholder="ex.: degradê baixo"></div>
@@ -596,6 +646,8 @@
       $('#m-barb', f).onclick = (ev) => { const b = ev.target.closest('[data-b]'); if (!b) return; m.barbeiroId = b.dataset.b; f.querySelectorAll('#m-barb .chip').forEach((x) => x.classList.toggle('ativo', x === b)); verAviso(); };
       $('#m-serv', f).onchange = () => { const s = servico($('#m-serv').value); if (s) $('#m-dur').value = s.duracao; verAviso(); };
       ['#m-data', '#m-hora', '#m-dur'].forEach((sel) => { $(sel, f).onchange = verAviso; });
+      const selRep = $('#m-rep', f);
+      if (selRep) selRep.onchange = () => { $('#m-ate-campo', f).style.visibility = Number(selRep.value) ? 'visible' : 'hidden'; verAviso(); };
       function lerForm() {
         return { ...m, data: $('#m-data').value, inicio: Number($('#m-hora').value), duracao: Math.max(5, Number($('#m-dur').value) || 15), servicoId: $('#m-serv').value, nota: $('#m-nota').value.trim() };
       }
@@ -619,10 +671,19 @@
         }
         const x = { ...lerForm(), clienteId };
         delete x.clienteNome;
+        let criadas = 1;
         if (existente) Object.assign(existente, x);
-        else { x.id = Dados.id(); E().marcacoes.push(x); }
+        else {
+          const passo = selRep ? Number(selRep.value) : 0;
+          const ate = passo ? ($('#m-ate', f).value || x.data) : x.data;
+          if (passo && ate > x.data) {
+            // uma série: a mesma hora, de N em N semanas, até à data escolhida (máx. 60)
+            const serieId = Dados.id(); criadas = 0;
+            for (let dia = x.data; dia <= ate && criadas < 60; dia = Dados.somaDias(dia, passo)) { E().marcacoes.push({ ...x, id: Dados.id(), data: dia, serieId }); criadas++; }
+          } else { x.id = Dados.id(); E().marcacoes.push(x); }
+        }
         Dados.guardar(); fecharFolha();
-        toast(existente ? 'Marcação guardada' : `Marcado: ${nome} às ${hm(x.inicio)}`);
+        toast(existente ? 'Marcação guardada' : criadas > 1 ? `Marcado: ${nome}, ${criadas} vezes às ${hm(x.inicio)}` : `Marcado: ${nome} às ${hm(x.inicio)}`);
         ui.data = x.data; ui.jaRolou = true; if (ui.pagina !== 'agenda') ui.pagina = 'agenda';
         desenhar();
       };
@@ -650,6 +711,7 @@
         <dt>Serviço</dt><dd>${esc(s.nome || '—')}${s.preco != null ? ` · ${euros(s.preco)}` : ''}</dd>
         <dt>Telefone</dt><dd>${c && c.telefone ? `<a href="tel:${esc(c.telefone.replace(/\s/g, ''))}">${esc(c.telefone)}</a>` : '—'}</dd>
         ${m.nota ? `<dt>Nota</dt><dd>${esc(m.nota)}</dd>` : ''}
+        ${m.serieId ? `<dt>Repete</dt><dd style="font-weight:400">faz parte de uma série de ${E().marcacoes.filter((x) => x.serieId === m.serieId).length}</dd>` : ''}
         ${c && c.notas ? `<dt>Cliente</dt><dd style="font-weight:400">${esc(c.notas)}</dd>` : ''}
       </dl>
       <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('feito', 'Feito ✓')}${est('faltou', 'Faltou')}</div>
@@ -661,6 +723,13 @@
   }
   async function apagarMarcacao(id) {
     const m = porId(E().marcacoes, id); if (!m) return;
+    const seguintes = m.serieId ? E().marcacoes.filter((x) => x.serieId === m.serieId && x.data >= m.data) : [];
+    if (seguintes.length > 1) {
+      const esc = await dialogo({ titulo: 'Apagar marcação?', texto: `${nomeCliente(m)} repete-se: há ${seguintes.length} marcações desta e para a frente.`, botoes: [{ texto: 'Cancelar', valor: 'nao' }, { texto: 'Só esta', valor: 'uma', classe: 'perigo' }, { texto: `Esta e as seguintes (${seguintes.length})`, valor: 'todas', classe: 'perigo' }] });
+      if (esc === 'nao' || !esc) return;
+      const ids = new Set(esc === 'todas' ? seguintes.map((x) => x.id) : [id]);
+      E().marcacoes = E().marcacoes.filter((x) => !ids.has(x.id)); Dados.guardar(); fecharFolha(); desenhar(); return;
+    }
     if (!await confirmar('Apagar marcação?', `${nomeCliente(m)}, ${dataBonita(m.data)} às ${hm(m.inicio)}.`, 'Apagar', true)) return;
     E().marcacoes = E().marcacoes.filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar();
   }
@@ -699,7 +768,10 @@
       case 'fechar-folha': fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
       case 'hoje': ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); break;
-      case 'escolher-data': escolherData(); break;
+      case 'escolher-data': ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; break;
+      case 'vista': ui.vista = el.dataset.v; ui.jaRolou = false; desenhar(); break;
+      case 'ir-dia': ui.data = el.dataset.data; ui.vista = 'dia'; ui.jaRolou = false; desenhar(); break;
+      case 'mes': { const b = dataObj(ui.data); const alvo = new Date(b.getFullYear(), b.getMonth() + Number(el.dataset.n), 1); const ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate(); alvo.setDate(Math.min(b.getDate(), ult)); ui.data = Dados.dataISO(alvo); desenhar(); break; }
       case 'filtro': ui.filtro = el.dataset.id; ui.jaRolou = true; desenhar(); break;
       case 'coluna': {
         if (ev.target.closest('.marc')) return;
@@ -904,6 +976,33 @@
   }, { passive: false });
   document.addEventListener('touchend', largarArrasto);
   document.addEventListener('touchcancel', cancelarArrasto);
+
+  // ---- pinçar (dia <-> mês) e deslizar (dia anterior / seguinte) -----------------
+  let pinca = null, deslize = null;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const naAgenda = () => ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !$('#dialogo').classList.contains('aberto');
+  document.addEventListener('touchstart', (ev) => {
+    if (!naAgenda()) return;
+    if (ev.touches.length === 2) { if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; } pinca = { d0: dist(ev.touches), feito: false }; deslize = null; return; }
+    if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (!pinca || ev.touches.length !== 2) return;
+    ev.preventDefault();
+    if (pinca.feito) return;
+    const r = dist(ev.touches) / pinca.d0;
+    if (ui.vista === 'dia' && r < 0.72) { pinca.feito = true; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; }
+    else if (ui.vista === 'mes' && r > 1.35) { pinca.feito = true; ui.vista = 'dia'; ui.jaRolou = false; desenhar(); }
+  }, { passive: false });
+  document.addEventListener('touchend', (ev) => {
+    if (pinca) { if (ev.touches.length < 2) pinca = null; deslize = null; return; }
+    if (!deslize || !naAgenda() || (arr && arr.ativo)) { deslize = null; return; }
+    const t = ev.changedTouches[0]; const dx = t.clientX - deslize.x, dy = t.clientY - deslize.y, dt = Date.now() - deslize.t; deslize = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 50 || dt > 600) return;
+    if (ui.vista === 'mes') { const b = dataObj(ui.data); const alvo = new Date(b.getFullYear(), b.getMonth() + (dx < 0 ? 1 : -1), 1); const ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate(); alvo.setDate(Math.min(b.getDate(), ult)); ui.data = Dados.dataISO(alvo); }
+    else ui.data = Dados.somaDias(ui.data, dx < 0 ? 1 : -1);
+    ui.jaRolou = true; desenhar();
+  });
   setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !(arr && arr.ativo)) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
