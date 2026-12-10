@@ -9,7 +9,13 @@
 // ============================================================================
 
 const Dados = (() => {
-  const CHAVE = 'barbearia.dados.v2';
+  const CHAVE_BASE = 'barbearia.dados.v2';
+  const ESPACO_LOCAL = 'barbearia.espaco.v1';     // a última agenda usada (escrito por sincronizacao.js)
+  // Cada agenda (espaço) tem a sua cópia no telemóvel: a barbearia na chave de sempre,
+  // as agendas pessoais em "chave.<espaco>". Assim muda-se de agenda mesmo sem rede.
+  const chaveDe = (esp) => (!esp || esp === 'barbearia') ? CHAVE_BASE : `${CHAVE_BASE}.${esp}`;
+  let espacoAtual = 'barbearia';
+  let CHAVE = CHAVE_BASE;
   const VERSAO = 2;
 
   // Cores à escolha para os barbeiros (ver Definições → Barbeiros)
@@ -183,16 +189,39 @@ const Dados = (() => {
     return antes !== JSON.stringify(estado);
   }
 
-  function carregar() {
+  function lerDe(esp) {
     try {
-      const txt = localStorage.getItem(CHAVE);
-      if (txt) {
-        const obj = JSON.parse(txt);
-        if (obj && obj.versao === VERSAO) { estado = obj; return estado; }
-      }
-    } catch (e) { /* sem localStorage ou dados estragados: começa do exemplo */ }
-    estado = inicial();
-    guardar();
+      const txt = localStorage.getItem(chaveDe(esp));
+      if (txt) { const obj = JSON.parse(txt); if (obj && obj.versao === VERSAO) return obj; }
+    } catch (e) { /* sem localStorage ou dados estragados */ }
+    return null;
+  }
+  // Versões antigas guardavam a agenda em uso (fosse qual fosse) na chave de sempre.
+  // Se a última agenda usada não era a barbearia, passa-se essa cópia para a chave dela.
+  function migrarChaves() {
+    try {
+      const esp = localStorage.getItem(ESPACO_LOCAL);
+      if (!esp || esp === 'barbearia' || localStorage.getItem('barbearia.migrado.v3')) return;
+      const txt = localStorage.getItem(CHAVE_BASE);
+      if (txt && !localStorage.getItem(chaveDe(esp))) { localStorage.setItem(chaveDe(esp), txt); localStorage.removeItem(CHAVE_BASE); }
+      const pend = localStorage.getItem('barbearia.pendentes.v1');
+      if (pend && !localStorage.getItem(`barbearia.pendentes.v1.${esp}`)) { localStorage.setItem(`barbearia.pendentes.v1.${esp}`, pend); localStorage.removeItem('barbearia.pendentes.v1'); }
+      localStorage.setItem('barbearia.migrado.v3', '1');
+    } catch (e) { /* ignora */ }
+  }
+  // Passa a trabalhar com a cópia de outra agenda (ou começa-a vazia, se nunca foi aberta aqui).
+  function usarEspaco(esp) {
+    espacoAtual = (esp || 'barbearia'); CHAVE = chaveDe(espacoAtual);
+    const guardado = lerDe(espacoAtual);
+    estado = guardado || inicial();
+    if (!guardado) guardarLocal();
+    return !!guardado;
+  }
+  const temCopia = (esp) => !!lerDe(esp);
+  function carregar() {
+    migrarChaves();
+    let esp = 'barbearia'; try { esp = localStorage.getItem(ESPACO_LOCAL) || 'barbearia'; } catch (e) { /* ignora */ }
+    usarEspaco(esp);
     return estado;
   }
 
@@ -224,7 +253,7 @@ const Dados = (() => {
 
   return {
     get estado() { return estado; },
-    CORES, carregar, guardar, guardarLocal, substituir, inicial, limparExemplo, apagarTudo, importar, exportar, ouvir,
+    CORES, carregar, guardar, guardarLocal, substituir, inicial, limparExemplo, apagarTudo, importar, exportar, ouvir, usarEspaco, temCopia, get espaco() { return espacoAtual; },
     hoje, somaDias, dataISO, id, pad, feriado,
   };
 })();

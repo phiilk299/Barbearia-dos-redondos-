@@ -17,8 +17,10 @@ const Sinc = (() => {
   const COLECOES = ['barbeiros', 'clientes', 'servicos', 'marcacoes', 'stock', 'compras', 'faltas'];
   const COM_ORDEM = ['barbeiros', 'servicos'];      // a ordem destas listas importa
   const LOCAIS = ['euSou', 'luzes'];                 // definições que ficam só neste telemóvel
-  const PENDENTES = 'barbearia.pendentes.v1';
-  const ESPACO_LOCAL = 'barbearia.espaco.v1';      // o espaço (agenda) a que pertencem os dados deste telemóvel
+  const PENDENTES = 'barbearia.pendentes.v1';      // fila de envio (uma por espaço: "chave" ou "chave.<espaco>")
+  const INSTANTANEO = 'barbearia.instantaneo.v1';  // último estado conhecido no servidor (uma por espaço)
+  const ESPACO_LOCAL = 'barbearia.espaco.v1';      // a agenda em uso neste telemóvel
+  const chaveEsp = (base, esp) => (!esp || esp === 'barbearia') ? base : `${base}.${esp}`;
 
   let cliente = null, sessao = null, canal = null, cb = {};
   let instantaneo = {};                              // "colecao/id" -> JSON do último estado conhecido no servidor
@@ -37,7 +39,8 @@ const Sinc = (() => {
       sessao = s;
       if (evento === 'SIGNED_OUT') { pararTempoReal(); avisar('desligado'); if (cb.aoSair) cb.aoSair(); }
     });
-    window.addEventListener('online', () => { enviarPendentes(); });
+    // a rede voltou: envia o que ficou em fila e vai buscar o que os outros mudaram entretanto
+    window.addEventListener('online', () => { enviarPendentes(); recarregar(); });
     return true;
   }
   async function sessaoAtual() {
@@ -92,36 +95,36 @@ const Sinc = (() => {
       // SEM REDE (ou sem resposta): fica-se exatamente como se estava. Nunca se mexe nos dados do telemóvel
       // sem o servidor confirmar a que agendas este login tem acesso.
       espacos = lerEspacosGuardados() || [{ espaco: anterior || 'barbearia', nome: '' }];
-      const esc = espacos.find((x) => x.espaco === anterior) || espacos[0];
-      espaco = esc.espaco; nomeEspaco = esc.nome || '';
+      usarEspaco(espacos.find((x) => x.espaco === anterior) || espacos[0]);
       return;
     }
     espacos = lista;
     try { localStorage.setItem(ESPACOS_LOCAL, JSON.stringify(lista)); } catch (e) { /* ignora */ }
-    const escolhido = lista.find((x) => x.espaco === anterior) || lista.find((x) => x.espaco === 'barbearia') || lista[0];
-    usarEspaco(escolhido, anterior);
+    usarEspaco(lista.find((x) => x.espaco === anterior) || lista.find((x) => x.espaco === 'barbearia') || lista[0]);
   }
-  function usarEspaco(esc, anterior) {
+  function usarEspaco(esc) {
     espaco = esc.espaco; nomeEspaco = esc.nome || '';
-    if (anterior && anterior !== espaco) {
-      // os dados no telemóvel são de outra agenda: não podem ir parar a esta
-      Dados.substituir(Dados.inicial()); escreverPendentes({ upserts: {}, apagar: {} }); instantaneo = {};
-    }
     try { localStorage.setItem(ESPACO_LOCAL, espaco); } catch (e) { /* ignora */ }
+    if (Dados.espaco !== espaco) Dados.usarEspaco(espaco);   // a cópia desta agenda no telemóvel (ou vazia, se nunca foi aberta)
+    instantaneo = lerInstantaneo(espaco);
   }
-  // Mudar para outra agenda a que este login tem acesso (precisa de rede).
-  // Primeiro lê-se a outra agenda; só se isso correr bem é que se larga a atual.
+  // Mudar para outra agenda a que este login tem acesso. Funciona sem rede: cada agenda tem a sua
+  // cópia no telemóvel e a sua fila de envio; com rede, a cópia é atualizada ao chegar.
+  // Devolve 'ao-vivo' (atualizada do servidor) ou 'sem-rede' (ficou com a cópia do telemóvel).
   async function mudarEspaco(nomeDoEspaco) {
     const esc = espacos.find((x) => x.espaco === nomeDoEspaco); if (!esc || esc.espaco === espaco) return false;
-    await enviarPendentes();
-    const p = lerPendentes(); if (Object.keys(p.upserts).length || Object.keys(p.apagar).length) throw new Error('Há alterações por enviar; tenta quando houver rede.');
-    let linhas;
-    try { linhas = await lerLinhas(esc.espaco); } catch (e) { throw new Error('Sem rede: não dá para mudar de agenda agora.'); }
+    if (!Dados.temCopia(esc.espaco)) {
+      // nunca foi aberta neste telemóvel: tem de vir do servidor
+      let linhas; try { linhas = await lerLinhas(esc.espaco); } catch (e) { throw new Error('Sem rede: esta agenda ainda não foi aberta neste telemóvel.'); }
+      pararTempoReal(); usarEspaco(esc); await aplicarLinhas(linhas); ouvirTempoReal(); return 'ao-vivo';
+    }
     pararTempoReal();
-    usarEspaco(esc, espaco);
-    await aplicarLinhas(linhas);
+    usarEspaco(esc);
+    let como = 'ao-vivo';
+    try { await carregarRemoto(); } catch (e) { como = 'sem-rede'; }
     ouvirTempoReal();
-    return true;
+    enviarPendentes();
+    return como;
   }
   async function arrancar() {
     if (!ativo || !sessao) return;
@@ -143,7 +146,7 @@ const Sinc = (() => {
       await aoGuardar(Dados.estado);
       return;
     }
-    instantaneo = mapaDe(data);
+    instantaneo = mapaDe(data); guardarInstantaneo();
     Dados.substituir(estadoDeLinhas(data, Dados.estado));
     avisar('ao-vivo');
   }
@@ -160,8 +163,16 @@ const Sinc = (() => {
   }
 
   // --- guardar: enviar só o que mudou ----------------------------------------
-  function lerPendentes() { try { return JSON.parse(localStorage.getItem(PENDENTES)) || { upserts: {}, apagar: {} }; } catch (e) { return { upserts: {}, apagar: {} }; } }
-  function escreverPendentes(p) { try { localStorage.setItem(PENDENTES, JSON.stringify(p)); } catch (e) { /* ignora */ } }
+  function lerPendentes(esp = espaco) { try { return JSON.parse(localStorage.getItem(chaveEsp(PENDENTES, esp))) || { upserts: {}, apagar: {} }; } catch (e) { return { upserts: {}, apagar: {} }; } }
+  function escreverPendentes(p, esp = espaco) { try { localStorage.setItem(chaveEsp(PENDENTES, esp), JSON.stringify(p)); } catch (e) { /* ignora */ } }
+  function lerInstantaneo(esp) { try { return JSON.parse(localStorage.getItem(chaveEsp(INSTANTANEO, esp))) || {}; } catch (e) { return {}; } }
+  function guardarInstantaneo() { try { localStorage.setItem(chaveEsp(INSTANTANEO, espaco), JSON.stringify(instantaneo)); } catch (e) { /* ignora */ } }
+  // todos os espaços com fila: os conhecidos, o atual, e os que tenham chave guardada
+  function espacosComFila() {
+    const s = new Set([espaco, ...espacos.map((x) => x.espaco)]);
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === PENDENTES) s.add('barbearia'); else if (k.startsWith(PENDENTES + '.')) s.add(k.slice(PENDENTES.length + 1)); } } catch (e) { /* ignora */ }
+    return [...s];
+  }
 
   async function aoGuardar(estado) {
     if (!ativo || !sessao) return;
@@ -175,26 +186,29 @@ const Sinc = (() => {
     Object.keys(instantaneo).forEach((k) => {
       if (!(k in novoMapa)) { const [colecao, ...resto] = k.split('/'); p.apagar[k] = { colecao, id: resto.join('/') }; delete p.upserts[k]; }
     });
-    instantaneo = novoMapa;   // otimista: assumimos que vai chegar
+    instantaneo = novoMapa; guardarInstantaneo();   // otimista: assumimos que vai chegar
     escreverPendentes(p);
     enviarPendentes();
   }
+  // Envia as filas de todos os espaços (a agenda em que se marcou sem rede pode já não ser a que está aberta).
   async function enviarPendentes() {
     if (!ativo || !sessao || aEnviar) return;
-    const p = lerPendentes();
-    const ups = Object.values(p.upserts), dels = Object.values(p.apagar);
-    if (!ups.length && !dels.length) return;
+    const porEnviar = espacosComFila().map((esp) => ({ esp, p: lerPendentes(esp) })).filter(({ p }) => Object.keys(p.upserts).length || Object.keys(p.apagar).length);
+    if (!porEnviar.length) return;
     aEnviar = true; avisar('a-enviar');
     try {
-      if (ups.length) { const { error } = await cliente.from('itens').upsert(ups.map((l) => ({ ...l, espaco })), { onConflict: 'espaco,colecao,id' }); if (error) throw error; }
-      for (const d of dels) { const { error } = await cliente.from('itens').delete().eq('espaco', espaco).eq('colecao', d.colecao).eq('id', d.id); if (error) throw error; }
-      // só limpamos o que enviámos (pode ter entrado mais entretanto)
-      const q = lerPendentes(); ups.forEach((l) => { if (JSON.stringify(q.upserts[chave(l.colecao, l.id)]) === JSON.stringify(l)) delete q.upserts[chave(l.colecao, l.id)]; });
-      dels.forEach((d) => delete q.apagar[chave(d.colecao, d.id)]);
-      escreverPendentes(q);
+      for (const { esp, p } of porEnviar) {
+        const ups = Object.values(p.upserts), dels = Object.values(p.apagar);
+        if (ups.length) { const { error } = await cliente.from('itens').upsert(ups.map((l) => ({ ...l, espaco: esp })), { onConflict: 'espaco,colecao,id' }); if (error) throw error; }
+        for (const d of dels) { const { error } = await cliente.from('itens').delete().eq('espaco', esp).eq('colecao', d.colecao).eq('id', d.id); if (error) throw error; }
+        // só limpamos o que enviámos (pode ter entrado mais entretanto)
+        const q = lerPendentes(esp); ups.forEach((l) => { if (JSON.stringify(q.upserts[chave(l.colecao, l.id)]) === JSON.stringify(l)) delete q.upserts[chave(l.colecao, l.id)]; });
+        dels.forEach((d) => delete q.apagar[chave(d.colecao, d.id)]);
+        escreverPendentes(q, esp);
+      }
       avisar('ao-vivo');
       aEnviar = false;
-      if (Object.keys(q.upserts).length || Object.keys(q.apagar).length) enviarPendentes();
+      if (espacosComFila().some((esp) => { const q = lerPendentes(esp); return Object.keys(q.upserts).length || Object.keys(q.apagar).length; })) enviarPendentes();
     } catch (e) {
       aEnviar = false; avisar('sem-rede');
       setTimeout(enviarPendentes, 15000);   // tenta outra vez daqui a bocado
@@ -206,9 +220,13 @@ const Sinc = (() => {
     pararTempoReal();
     canal = cliente.channel('itens-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'itens', filter: `espaco=eq.${espaco}` }, aplicarEvento)
-      .subscribe((estado) => { if (estado === 'SUBSCRIBED') avisar('ao-vivo'); else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') avisar('sem-rede'); });
+      .subscribe((estado) => {
+        if (estado === 'SUBSCRIBED') { avisar('ao-vivo'); if (canalCaiu) { canalCaiu = false; recarregar(); } }
+        else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') { canalCaiu = true; avisar('sem-rede'); }
+      });
   }
-  function pararTempoReal() { if (canal) { try { cliente.removeChannel(canal); } catch (e) { /* ignora */ } canal = null; } }
+  let canalCaiu = false;   // o canal de tempo real caiu (sem rede): ao voltar, recarrega-se tudo
+  function pararTempoReal() { if (canal) { const c = canal; canal = null; try { cliente.removeChannel(c); } catch (e) { /* ignora */ } } canalCaiu = false; }
   function aplicarEvento(p) {
     const linha = p.eventType === 'DELETE' ? p.old : p.new;
     if (!linha || !linha.colecao) return;
@@ -231,6 +249,7 @@ const Sinc = (() => {
         if (COM_ORDEM.includes(linha.colecao)) lista.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
       }
     }
+    guardarInstantaneo();
     Dados.guardarLocal();
     if (cb.aoMudar) cb.aoMudar();
   }
