@@ -27,6 +27,11 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* app, não página web: sem selecionar texto, sem menu de toque longo, sem zoom por duplo toque */
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+body, button, a, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, .textarea-exportar { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; pointer-events: none; }
 body {
   background: var(--fundo); color: var(--texto); font-family: var(--fonte);
   background-image: radial-gradient(900px 500px at 15% -10%, color-mix(in srgb, var(--acento) 9%, transparent), transparent 70%), radial-gradient(700px 600px at 110% 110%, rgba(255,255,255,.025), transparent 70%);

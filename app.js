@@ -728,6 +728,9 @@
   // se abrirem a app no dia seguinte, salta para hoje
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();
+  // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));
+  document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
   // instalação como app (Android/Chrome)
   window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); ui.promptInstalar = ev; const b = $('#btn-instalar'); if (b) b.classList.remove('oculto'); });
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) { /* sem SW (ex.: pré-visualização) */ } }
