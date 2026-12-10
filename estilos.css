@@ -30,13 +30,16 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--fundo); }
+html { height: 100%; margin: 0; background: var(--fundo); }
+body { height: 100%; min-height: inherit; margin: 0; overflow: hidden; }
 /* iOS 26 (app instalada, barra de estado translúcida): o iOS encurta a página pela altura
    da barra de cima e fica uma faixa preta em baixo (WebKit 301108). Com a página pelo
    menos tão alta como o ecrã, o iOS devolve a altura toda. O min() não faz nada quando
    o bug não existe. */
 @media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
 html.instalada { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+/* a última página de Definições mostra a versão para se saber qual está no telemóvel */
+#diag { word-break: break-word; }
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body, button, a, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, .textarea-exportar { -webkit-user-select: text; user-select: text; }
