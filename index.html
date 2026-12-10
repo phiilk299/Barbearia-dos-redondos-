@@ -18,12 +18,11 @@
 <body>
   <div id="app">
     <header class="topo">
-      <div class="logo" aria-hidden="true"></div>
-      <h1>Barbearia</h1>
+      <button class="logo" data-acao="mais" aria-label="Abrir menu"><span class="badge oculto"></span></button>
+      <h1><button data-acao="ir" data-pagina="agenda" aria-label="Ir para a agenda">Barbearia</button></h1>
     </header>
     <main id="ecra" aria-live="polite"></main>
-    <nav class="nav-fundo" aria-label="Menu principal"></nav>
-    <div id="fab-caixa"><div id="fab-brilho" aria-hidden="true"></div><button id="fab" aria-label="Marcar corte"></button></div>
+    <button id="fab" aria-label="Marcar corte"></button>
   </div>
   <div id="folha" aria-hidden="false"></div>
   <div id="dialogo"></div>

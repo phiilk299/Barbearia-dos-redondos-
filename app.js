@@ -67,7 +67,38 @@
         <div class="conteudo">${html}</div>
       </div>`;
     folha.classList.add('aberta');
+    arrastarParaFechar($('.caixa', folha), $('.conteudo', folha));
     if (aoAbrir) aoAbrir(folha);
+  }
+  // Puxar a folha para baixo fecha-a (como no iPhone). Só quando o conteúdo está no topo,
+  // para não lutar com o scroll de dentro.
+  function arrastarParaFechar(caixa, conteudo) {
+    let y0 = null, dy = 0, aArrastar = false;
+    caixa.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length !== 1) return;
+      const noTopo = conteudo.scrollTop <= 0;
+      const naPega = !ev.target.closest('.conteudo');
+      if (!noTopo && !naPega) { y0 = null; return; }
+      if (ev.target.closest('input, textarea, select')) { y0 = null; return; }
+      y0 = ev.touches[0].clientY; dy = 0; aArrastar = false;
+    }, { passive: true });
+    caixa.addEventListener('touchmove', (ev) => {
+      if (y0 === null) return;
+      dy = ev.touches[0].clientY - y0;
+      if (dy > 6 && (conteudo.scrollTop <= 0 || aArrastar)) {
+        aArrastar = true; caixa.style.transition = 'none'; caixa.style.transform = `translateY(${dy}px)`;
+        if (ev.cancelable) ev.preventDefault();
+      }
+    }, { passive: false });
+    const largar = () => {
+      if (y0 === null) return;
+      if (aArrastar && dy > 90) {
+        caixa.style.transition = 'transform .18s ease-in'; caixa.style.transform = 'translateY(110%)';
+        setTimeout(fecharFolha, 170);
+      } else { caixa.style.transition = 'transform .2s ease-out'; caixa.style.transform = ''; }
+      y0 = null; aArrastar = false;
+    };
+    caixa.addEventListener('touchend', largar); caixa.addEventListener('touchcancel', largar);
   }
   function fecharFolha() { folha.classList.remove('aberta'); folha.innerHTML = ''; }
 
@@ -99,23 +130,24 @@
   function desenhar() {
     const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes };
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
-    document.querySelectorAll('.nav-fundo button').forEach((b) => {
-      const p = b.dataset.pagina;
-      b.classList.toggle('ativo', p === ui.pagina || (p === 'mais' && ui.pagina !== 'agenda'));
-    });
     const falta = contarEmFalta();
-    const badge = $('.nav-fundo [data-pagina="mais"] .badge');
+    const badge = $('.topo .logo .badge');
     badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
     desenharTopo();
-    const semFab = ui.pagina !== 'agenda' && ui.pagina !== 'clientes';
-    $('#fab-caixa').classList.toggle('oculto', semFab);
+    $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
     if (ui.pagina === 'agenda') rolarParaAgora();
   }
   function desenharTopo() {
     const d = E().definicoes;
-    $('.topo h1').innerHTML = `${esc(d.nome)}<span class="sub">${ui.pagina === 'agenda' ? 'Agenda' : tituloPagina()}</span>`;
+    $('.topo h1 button').innerHTML = `${esc(d.nome)}<span class="sub">${ui.pagina === 'agenda' ? 'Agenda' : tituloPagina()}</span>`;
     const logo = $('.topo .logo');
-    logo.innerHTML = `<img src="${d.logo || './icones/logo.png'}" alt="">`;
+    if (!$('img', logo)) logo.insertAdjacentHTML('afterbegin', `<img src="./icones/logo.png" alt="">`);
+    aplicarLuzes();
+  }
+  function aplicarLuzes() {
+    const l = E().definicoes.luzes || {};
+    document.documentElement.dataset.luzForca = l.forca || 'fracas';
+    document.documentElement.dataset.luzCor = l.cor || 'vermelho-azul';
   }
   const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições' }[ui.pagina] || '');
   function ir(pagina) { ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
@@ -365,11 +397,11 @@
       <div class="sec-titulo">Stock abaixo do mínimo</div>
       <div class="lista">${st.length === 0 ? '<div class="vazio">Stock em dia.</div>' : st.map((p) => `
         <div class="item"><div class="corpo"><div class="nome">${esc(p.nome)}</div><div class="det">tem ${p.quantidade}, mínimo ${p.minimo}</div></div>
-        ${jaNasCompras(p.nome) ? '<span class="pilula bom">nas compras</span>' : `<button class="botao pequeno" data-acao="falta-para-compras" data-nome="${esc(p.nome)}" data-nota="${esc(`repor até ${Math.max(p.minimo * 2, p.minimo + 1)} ${p.unidade || ''}`.trim())}">${I.carrinho} Comprar</button>`}</div>`).join('')}</div>
+        ${jaNasCompras(p.nome) ? `<button class="pilula bom" data-acao="falta-tirar-compras" data-nome="${esc(p.nome)}" aria-label="Tirar das compras">✓ nas compras</button>` : `<button class="botao pequeno" data-acao="falta-para-compras" data-nome="${esc(p.nome)}" data-nota="${esc(`repor até ${Math.max(p.minimo * 2, p.minimo + 1)} ${p.unidade || ''}`.trim())}">${I.carrinho} Comprar</button>`}</div>`).join('')}</div>
       <div class="sec-titulo">Outras faltas e avarias</div>
       <div class="lista">${E().faltas.length === 0 ? '<div class="vazio">Nada anotado.</div>' : E().faltas.map((f) => `
         <div class="item"><div class="corpo"><div class="nome">${esc(f.nome)}</div><div class="det">${esc(f.nota || '')}${f.criadoEm ? ` · ${dataBonita(f.criadoEm)}` : ''}</div></div>
-        ${jaNasCompras(f.nome) ? '<span class="pilula bom">nas compras</span>' : `<button class="botao-icone" data-acao="falta-para-compras" data-nome="${esc(f.nome)}" data-nota="" aria-label="Pôr nas compras">${I.carrinho}</button>`}
+        ${jaNasCompras(f.nome) ? `<button class="pilula bom" data-acao="falta-tirar-compras" data-nome="${esc(f.nome)}" aria-label="Tirar das compras">✓ nas compras</button>` : `<button class="botao-icone" data-acao="falta-para-compras" data-nome="${esc(f.nome)}" data-nota="" aria-label="Pôr nas compras">${I.carrinho}</button>`}
         <button class="botao-icone" data-acao="falta-resolvida" data-id="${f.id}" aria-label="Resolvido">${I.check}</button></div>`).join('')}</div>
     </div>`;
   }
@@ -388,9 +420,12 @@
         <button id="btn-instalar" class="botao primario largo oculto" style="margin-top:10px" data-acao="instalar">Instalar agora</button></div>` : ''}
       <div class="cartao"><h3>Barbearia</h3>
         <div class="campo"><label for="d-nome">Nome</label><input id="d-nome" value="${esc(d.nome)}" data-def="nome"></div>
-        <div class="campo"><label for="d-logo">Logótipo</label>
-          <div style="display:flex;gap:10px;align-items:center">${d.logo ? `<img src="${d.logo}" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover">` : ''}<input id="d-logo" type="file" accept="image/*" style="min-height:0;padding:6px">${d.logo ? '<button class="botao pequeno" data-acao="logo-tirar">Tirar</button>' : ''}</div>
-          <div class="ajuda">Só se quiseres trocar o da barbearia neste telemóvel. Quadrado fica melhor.</div></div>
+      </div>
+      <div class="cartao"><h3>Luzes de fundo</h3>
+        <div class="linha-campos">
+          <div class="campo"><label for="d-luz-forca">Intensidade</label><select id="d-luz-forca" data-luz="forca">${[['nenhumas', 'Nenhumas'], ['fracas', 'Fracas'], ['normais', 'Normais'], ['fortes', 'Fortes']].map(([v, t]) => `<option value="${v}" ${(d.luzes || {}).forca === v || (!(d.luzes || {}).forca && v === 'fracas') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="campo"><label for="d-luz-cor">Cor</label><select id="d-luz-cor" data-luz="cor">${[['vermelho-azul', 'Vermelho e azul'], ['vermelho', 'Vermelho'], ['azul', 'Azul'], ['branco', 'Branco'], ['dourado', 'Dourado']].map(([v, t]) => `<option value="${v}" ${(d.luzes || {}).cor === v || (!(d.luzes || {}).cor && v === 'vermelho-azul') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        </div>
       </div>
       <div class="cartao"><h3>Barbeiros</h3>
         <div class="lista">${E().barbeiros.map((b) => `<button class="item" data-acao="editar-barbeiro" data-id="${b.id}"><div class="avatar cor" style="background:${b.cor};--brilho:${b.cor}80">${esc(iniciais(b.nome))}</div><div class="corpo"><div class="nome">${esc(b.nome)}</div><div class="det">${b.ativo === false ? 'inativo' : 'ativo'}${d.euSou === b.id ? ' · este telemóvel' : ''}</div></div><div class="dir">${I.seta_d}</div></button>`).join('')}</div>
@@ -612,16 +647,6 @@
     };
     r.readAsText(ficheiro);
   }
-  function carregarLogo(ficheiro) {
-    const img = new Image(); const url = URL.createObjectURL(ficheiro);
-    img.onload = () => {
-      const c = document.createElement('canvas'); const t = 192; c.width = t; c.height = t;
-      const ctx = c.getContext('2d'); const lado = Math.min(img.width, img.height);
-      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
-      E().definicoes.logo = c.toDataURL('image/png'); Dados.guardar(); desenhar(); URL.revokeObjectURL(url);
-    };
-    img.src = url;
-  }
 
   // ------------------------------------------- 5) arranque e eventos
   document.addEventListener('click', async (ev) => {
@@ -660,11 +685,11 @@
       case 'apagar-produto': if (await confirmar('Apagar produto?', '', 'Apagar', true)) { E().stock = E().stock.filter((p) => p.id !== id); Dados.guardar(); fecharFolha(); desenhar(); } break;
       case 'stock-mais': { const p = porId(E().stock, id); if (p) { p.quantidade = Math.max(0, p.quantidade + Number(el.dataset.n)); Dados.guardar(); desenhar(); } break; }
       case 'falta-para-compras': E().compras.unshift({ id: Dados.id(), nome: el.dataset.nome, nota: el.dataset.nota || '', feito: false, criadoEm: Dados.hoje() }); Dados.guardar(); toast('Posto na lista de compras'); desenhar(); break;
+      case 'falta-tirar-compras': { const n = normal(el.dataset.nome); E().compras = E().compras.filter((c) => c.feito || normal(c.nome) !== n); Dados.guardar(); toast('Tirado das compras'); desenhar(); break; }
       case 'falta-resolvida': E().faltas = E().faltas.filter((f) => f.id !== id); Dados.guardar(); desenhar(); break;
       case 'editar-barbeiro': formBarbeiro(id ? barbeiro(id) : null); break;
       case 'apagar-barbeiro': apagarBarbeiro(id); break;
       case 'dia-toggle': { const i = Number(el.dataset.i); const df = E().definicoes.diasFechados; const k = df.indexOf(i); if (k >= 0) df.splice(k, 1); else df.push(i); Dados.guardar(); desenhar(); break; }
-      case 'logo-tirar': E().definicoes.logo = ''; Dados.guardar(); desenhar(); break;
       case 'exportar': exportar(); break;
       case 'repor-exemplo': if (await confirmar('Repor dados de exemplo?', 'Apaga o que está neste telemóvel e volta à amostra.', 'Repor', true)) { Dados.reporExemplo(); ui.data = Dados.hoje(); ui.filtro = 'todos'; desenhar(); } break;
       case 'apagar-tudo': if (await confirmar('Apagar tudo?', 'Fica vazio: sem barbeiros, clientes nem marcações.', 'Apagar tudo', true)) { Dados.apagarTudo(); ui.filtro = 'todos'; desenhar(); } break;
@@ -685,8 +710,8 @@
       if (E().definicoes.fecho <= E().definicoes.abertura) E().definicoes.fecho = E().definicoes.abertura + 60;
       Dados.guardar(); if (t.tagName === 'SELECT') desenhar(); else desenharTopo();
     }
+    if (t.dataset.luz) { E().definicoes.luzes = { ...(E().definicoes.luzes || {}), [t.dataset.luz]: t.value }; Dados.guardar(); aplicarLuzes(); }
     if (t.id === 'd-importar' && t.files[0]) importarFicheiro(t.files[0]);
-    if (t.id === 'd-logo' && t.files[0]) carregarLogo(t.files[0]);
   });
   document.addEventListener('submit', (ev) => {
     if (ev.target.id === 'f-compra') {
@@ -723,9 +748,6 @@
 
   // arranque
   Dados.carregar();
-  $('.nav-fundo').innerHTML = `
-    <button data-acao="nav" data-pagina="agenda">${I.agenda}Agenda</button>
-    <button data-acao="mais" data-pagina="mais">${I.mais}Menu<span class="badge oculto"></span></button>`;
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => formMarcacao({});
   desenhar();
@@ -734,6 +756,16 @@
   // se abrirem a app no dia seguinte, salta para hoje
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();
+  // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
+  const ajustarAltura = () => {
+    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    document.documentElement.style.setProperty('--altura-ecra', `${Math.round(h)}px`);
+    if (window.scrollY) window.scrollTo(0, 0);
+  };
+  ajustarAltura();
+  window.addEventListener('resize', ajustarAltura); window.addEventListener('orientationchange', () => setTimeout(ajustarAltura, 300));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarAltura);
+  document.addEventListener('focusout', () => setTimeout(ajustarAltura, 250));
   // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));
   document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
