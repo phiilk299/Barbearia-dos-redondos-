@@ -9,8 +9,8 @@
 // ============================================================================
 
 const Dados = (() => {
-  const CHAVE = 'barbearia.dados.v1';
-  const VERSAO = 1;
+  const CHAVE = 'barbearia.dados.v2';
+  const VERSAO = 2;
 
   // Cores à escolha para os barbeiros (ver Definições → Barbeiros)
   const CORES = ['#d2a95a', '#5aa9d2', '#7fbf6a', '#d27a5a', '#b07ad2', '#5ad2b8', '#d25a95', '#9aa0a6'];
@@ -33,8 +33,8 @@ const Dados = (() => {
   function exemplo() {
     const b1 = 'b-rui', b2 = 'b-miguel', b3 = 'b-tiago';
     const s = {
-      corte: 's-corte', barba: 's-barba', cb: 's-corte-barba', crianca: 's-crianca',
-      maquina: 's-maquina', sobr: 's-sobrancelhas',
+      corte: 's-corte-simples', fade: 's-degrade', barba: 's-barba', toalha: 's-barba-toalha',
+      cb: 's-corte-barba', fb: 's-degrade-barba', crianca: 's-crianca', desfrise: 's-desfrise', desenhos: 's-desenhos',
     };
     const nomes = [
       ['João Ferreira', '912 345 671'], ['Pedro Santos', '913 222 110'], ['André Costa', '916 400 321'],
@@ -52,7 +52,7 @@ const Dados = (() => {
     const ontem = somaDias(H, -1), amanha = somaDias(H, 1), depois = somaDias(H, 2);
     const m = (data, barbeiroId, hora, min, servicoId, clienteId, estado = 'marcado', nota = '') => ({
       id: id(), data, barbeiroId, inicio: hora * 60 + min, servicoId, clienteId, estado, nota,
-      duracao: { [s.corte]: 30, [s.barba]: 20, [s.cb]: 45, [s.crianca]: 20, [s.maquina]: 15, [s.sobr]: 10 }[servicoId],
+      duracao: { [s.corte]: 30, [s.fade]: 30, [s.barba]: 15, [s.toalha]: 20, [s.cb]: 45, [s.fb]: 45, [s.crianca]: 20, [s.desfrise]: 15, [s.desenhos]: 15 }[servicoId],
     });
     const marcacoes = [
       // ontem (já feitas)
@@ -60,13 +60,13 @@ const Dados = (() => {
       m(ontem, b3, 11, 0, s.barba, 'c-7', 'feito'), m(ontem, b1, 15, 0, s.cb, 'c-10', 'faltou'),
       // hoje
       m(H, b1, 9, 30, s.corte, 'c-1', 'feito'), m(H, b1, 10, 0, s.cb, 'c-3', 'feito', 'Degradê baixo'),
-      m(H, b1, 11, 0, s.corte, 'c-5'), m(H, b1, 11, 30, s.maquina, 'c-8'), m(H, b1, 14, 30, s.cb, 'c-11'),
+      m(H, b1, 11, 0, s.fade, 'c-5'), m(H, b1, 11, 30, s.desfrise, 'c-8'), m(H, b1, 14, 30, s.cb, 'c-11'),
       m(H, b1, 16, 0, s.corte, 'c-13'), m(H, b1, 17, 30, s.barba, 'c-2'),
       m(H, b2, 10, 0, s.corte, 'c-2', 'feito'), m(H, b2, 10, 30, s.barba, 'c-6', 'feito'), m(H, b2, 11, 0, s.cb, 'c-9'),
       m(H, b2, 12, 0, s.corte, 'c-12'), m(H, b2, 15, 0, s.crianca, 'c-14', 'marcado', 'Filho do Luís'),
-      m(H, b2, 15, 30, s.corte, 'c-14'), m(H, b2, 17, 0, s.cb, 'c-15'),
-      m(H, b3, 9, 30, s.cb, 'c-4', 'feito'), m(H, b3, 10, 30, s.corte, 'c-7', 'feito'), m(H, b3, 11, 30, s.sobr, 'c-7'),
-      m(H, b3, 14, 0, s.corte, 'c-10'), m(H, b3, 14, 30, s.corte, 'c-1'), m(H, b3, 16, 30, s.cb, 'c-3'), m(H, b3, 18, 0, s.maquina, 'c-6'),
+      m(H, b2, 15, 30, s.corte, 'c-14'), m(H, b2, 17, 0, s.fb, 'c-15'),
+      m(H, b3, 9, 30, s.cb, 'c-4', 'feito'), m(H, b3, 10, 30, s.corte, 'c-7', 'feito'), m(H, b3, 11, 30, s.desenhos, 'c-7'),
+      m(H, b3, 14, 0, s.fade, 'c-10'), m(H, b3, 14, 30, s.corte, 'c-1'), m(H, b3, 16, 30, s.cb, 'c-3'), m(H, b3, 18, 0, s.desfrise, 'c-6'),
       // amanhã e depois
       m(amanha, b1, 10, 0, s.cb, 'c-9'), m(amanha, b2, 10, 0, s.corte, 'c-13'), m(amanha, b3, 11, 0, s.corte, 'c-15'),
       m(amanha, b1, 15, 30, s.corte, 'c-6'), m(depois, b2, 9, 30, s.cb, 'c-5'),
@@ -88,13 +88,17 @@ const Dados = (() => {
         { id: b2, nome: 'Miguel', cor: CORES[1], ativo: true },
         { id: b3, nome: 'Tiago', cor: CORES[2], ativo: true },
       ],
+      // Preçário em vigor desde 01-05-2026. As durações são estimativas: ajustam-se em Serviços.
       servicos: [
-        { id: s.corte, nome: 'Corte', duracao: 30, preco: 12, ativo: true },
-        { id: s.barba, nome: 'Barba', duracao: 20, preco: 8, ativo: true },
-        { id: s.cb, nome: 'Corte + Barba', duracao: 45, preco: 18, ativo: true },
-        { id: s.crianca, nome: 'Corte criança', duracao: 20, preco: 10, ativo: true },
-        { id: s.maquina, nome: 'Corte à máquina', duracao: 15, preco: 9, ativo: true },
-        { id: s.sobr, nome: 'Sobrancelhas', duracao: 10, preco: 4, ativo: true },
+        { id: s.corte, nome: 'Corte Simples', duracao: 30, preco: 10, ativo: true },
+        { id: s.fade, nome: 'Degradê / Fade', duracao: 30, preco: 12, ativo: true },
+        { id: s.crianca, nome: 'Corte Criança (até 5 anos)', duracao: 20, preco: 9, ativo: true },
+        { id: s.barba, nome: 'Barba Simples', duracao: 15, preco: 7, ativo: true },
+        { id: s.toalha, nome: 'Barba Toalha Quente', duracao: 20, preco: 8, ativo: true },
+        { id: s.cb, nome: 'Corte Simples + Barba', duracao: 45, preco: 15, ativo: true },
+        { id: s.fb, nome: 'Corte Degradê + Barba', duracao: 45, preco: 17, ativo: true },
+        { id: s.desfrise, nome: 'Desfrise', duracao: 15, preco: 5, ativo: true },
+        { id: s.desenhos, nome: 'Desenhos', duracao: 15, preco: 6, ativo: true },
       ],
       clientes,
       marcacoes,

@@ -54,7 +54,7 @@ telemóvel para outro.
 | `dados.js` | Os dados, os dados de exemplo e o guardar/carregar. |
 | `manifest.webmanifest` | O que torna a página instalável (nome, ícone, cores). |
 | `sw.js` | O "porteiro" que guarda a app no telemóvel para abrir sem rede. Ao publicar uma versão nova, muda-se o número `VERSAO`. |
-| `icones/` | Ícones da app. Para pôr o logótipo da barbearia, substituir `icone.svg` e os PNG pelos deles (mesmas medidas). |
+| `icones/` | O logótipo da barbearia (`logo.png`) e os ícones da app gerados a partir dele. |
 
 ## Publicar alterações
 

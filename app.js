@@ -114,7 +114,7 @@
     const d = E().definicoes;
     $('.topo h1').innerHTML = `${esc(d.nome)}<span class="sub">${ui.pagina === 'agenda' ? 'Agenda' : tituloPagina()}</span>`;
     const logo = $('.topo .logo');
-    logo.innerHTML = d.logo ? `<img src="${d.logo}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`;
+    logo.innerHTML = `<img src="${d.logo || './icones/logo.png'}" alt="">`;
   }
   const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições' }[ui.pagina] || '');
   function ir(pagina) { ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
@@ -390,7 +390,7 @@
         <div class="campo"><label for="d-nome">Nome</label><input id="d-nome" value="${esc(d.nome)}" data-def="nome"></div>
         <div class="campo"><label for="d-logo">Logótipo</label>
           <div style="display:flex;gap:10px;align-items:center">${d.logo ? `<img src="${d.logo}" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover">` : ''}<input id="d-logo" type="file" accept="image/*" style="min-height:0;padding:6px">${d.logo ? '<button class="botao pequeno" data-acao="logo-tirar">Tirar</button>' : ''}</div>
-          <div class="ajuda">Fica guardado neste telemóvel. Quadrado fica melhor.</div></div>
+          <div class="ajuda">Só se quiseres trocar o da barbearia neste telemóvel. Quadrado fica melhor.</div></div>
       </div>
       <div class="cartao"><h3>Barbeiros</h3>
         <div class="lista">${E().barbeiros.map((b) => `<button class="item" data-acao="editar-barbeiro" data-id="${b.id}"><div class="avatar" style="background:${b.cor};color:#1a1408">${esc(iniciais(b.nome))}</div><div class="corpo"><div class="nome">${esc(b.nome)}</div><div class="det">${b.ativo === false ? 'inativo' : 'ativo'}${d.euSou === b.id ? ' · este telemóvel' : ''}</div></div><div class="dir">${I.seta_d}</div></button>`).join('')}</div>

@@ -4,9 +4,9 @@
 // mesmo sem rede. Quando se publica uma versão nova, muda-se o número da
 // VERSAO abaixo e o porteiro troca os ficheiros guardados.
 // ============================================================================
-const VERSAO = 'barbearia-v1';
+const VERSAO = 'barbearia-v2';
 const FICHEIROS = ['./', './index.html', './estilos.css', './app.js', './dados.js', './manifest.webmanifest',
-  './icones/icone.svg', './icones/icone-192.png', './icones/icone-512.png', './icones/apple-touch-icon.png'];
+  './icones/logo.png', './icones/icone-192.png', './icones/icone-512.png', './icones/apple-touch-icon.png'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(VERSAO).then((c) => c.addAll(FICHEIROS)).then(() => self.skipWaiting()));

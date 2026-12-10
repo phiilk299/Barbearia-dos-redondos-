@@ -49,7 +49,7 @@ h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 500; letter-spacing:
   background: var(--painel); border-bottom: 1px solid var(--linha);
 }
 .topo .logo {
-  width: 40px; height: 40px; border-radius: 10px; background: var(--acento);
+  width: 42px; height: 42px; border-radius: 50%; background: var(--painel-2);
   display: grid; place-items: center; overflow: hidden; flex: none;
 }
 .topo .logo img { width: 100%; height: 100%; object-fit: cover; }
