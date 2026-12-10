@@ -4,7 +4,7 @@
 // mesmo sem rede. Quando se publica uma versão nova, muda-se o número da
 // VERSAO abaixo e o porteiro troca os ficheiros guardados.
 // ============================================================================
-const VERSAO = 'barbearia-v26';
+const VERSAO = 'barbearia-v27';
 const FICHEIROS = ['./', './index.html', './estilos.css', './app.js', './dados.js', './config.js', './sincronizacao.js', './manifest.webmanifest',
   './icones/logo.png', './icones/icone-192.png', './icones/icone-512.png', './icones/apple-touch-icon.png'];
 
@@ -25,7 +25,9 @@ self.addEventListener('fetch', (ev) => {
   }
   if (url.origin !== self.location.origin) return; // o Supabase e o resto: deixa o browser tratar
   ev.respondWith(
-    fetch(ev.request).then((resp) => {
+    // 'no-cache': pergunta sempre ao servidor se há versão nova (o GitHub Pages deixa o browser
+    // reutilizar os ficheiros 10 minutos; sem isto, as atualizações demoravam a chegar)
+    fetch(ev.request, { cache: 'no-cache' }).then((resp) => {
       const copia = resp.clone(); caches.open(VERSAO).then((c) => c.put(ev.request, copia)); return resp;
     }).catch(() => caches.match(ev.request).then((r) => r || caches.match('./index.html')))
   );
