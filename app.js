@@ -156,7 +156,7 @@
       ${barbs.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.<br>Adiciona-os em <button class="botao pequeno" data-acao="ir" data-pagina="definicoes" style="margin-top:8px">Definições</button></div></div>` : `
       <div class="agenda">
         <div class="cabecalho-colunas">
-          ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<div class="col" style="border-color:${b.cor}">${esc(b.nome)}<small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></div>`; }).join('')}
+          ${visiveis.map((b) => { const n = todas.filter((m) => m.barbeiroId === b.id).length; return `<div class="col" style="color:${b.cor}"><span style="color:#fff">${esc(b.nome)}</span><small>${n} marcaç${n === 1 ? 'ão' : 'ões'}</small></div>`; }).join('')}
         </div>
         <div class="grelha" style="height:${altura}">
           <div class="horas">${horas.map((h) => `<div style="top:${posicao(h * 60)}">${Dados.pad(h)}:00</div>`).join('')}</div>
@@ -393,7 +393,7 @@
           <div class="ajuda">Só se quiseres trocar o da barbearia neste telemóvel. Quadrado fica melhor.</div></div>
       </div>
       <div class="cartao"><h3>Barbeiros</h3>
-        <div class="lista">${E().barbeiros.map((b) => `<button class="item" data-acao="editar-barbeiro" data-id="${b.id}"><div class="avatar" style="background:${b.cor};color:#1a1408">${esc(iniciais(b.nome))}</div><div class="corpo"><div class="nome">${esc(b.nome)}</div><div class="det">${b.ativo === false ? 'inativo' : 'ativo'}${d.euSou === b.id ? ' · este telemóvel' : ''}</div></div><div class="dir">${I.seta_d}</div></button>`).join('')}</div>
+        <div class="lista">${E().barbeiros.map((b) => `<button class="item" data-acao="editar-barbeiro" data-id="${b.id}"><div class="avatar cor" style="background:${b.cor};--brilho:${b.cor}80">${esc(iniciais(b.nome))}</div><div class="corpo"><div class="nome">${esc(b.nome)}</div><div class="det">${b.ativo === false ? 'inativo' : 'ativo'}${d.euSou === b.id ? ' · este telemóvel' : ''}</div></div><div class="dir">${I.seta_d}</div></button>`).join('')}</div>
         <button class="botao largo" style="margin-top:8px" data-acao="editar-barbeiro">${I.mais_} Adicionar barbeiro</button>
         <div class="campo" style="margin-top:12px"><label for="d-eu">Quem usa este telemóvel</label>
           <select id="d-eu" data-def="euSou"><option value="">Sem preferência</option>${E().barbeiros.map((b) => `<option value="${b.id}" ${d.euSou === b.id ? 'selected' : ''}>${esc(b.nome)}</option>`).join('')}</select>
@@ -704,14 +704,14 @@
 
   function abrirMais() {
     const falta = contarEmFalta();
-    const op = (p, ic, t, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}</button>`;
+    const op = (p, ic, t, cor, extra = '') => `<button class="item" data-acao="ir" data-pagina="${p}"><div class="avatar cor" style="background:${cor};--brilho:${cor}80">${ic}</div><div class="corpo"><div class="nome">${t}</div></div>${extra}${I.seta_d.replace('<svg', '<svg style="width:16px;height:16px;color:rgba(255,255,255,.5);flex:none"')}</button>`;
     abrirFolha('Menu', `<div class="lista">
-      ${op('clientes', I.clientes, 'Clientes', `<span class="pilula num">${E().clientes.length}</span>`)}
-      ${op('servicos', I.servicos, 'Serviços')}
-      ${op('compras', I.carrinho, 'Compras', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
-      ${op('stock', I.caixa, 'Stock')}
-      ${op('falta', I.alerta, 'Em falta', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
-      ${op('definicoes', I.def, 'Definições')}
+      ${op('clientes', I.clientes, 'Clientes', '#0a84ff', `<span class="pilula num">${E().clientes.length}</span>`)}
+      ${op('servicos', I.servicos, 'Serviços', '#5e5ce6')}
+      ${op('compras', I.carrinho, 'Compras', '#30b0c7', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
+      ${op('stock', I.caixa, 'Stock', '#ff9f0a')}
+      ${op('falta', I.alerta, 'Em falta', '#ff3b30', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
+      ${op('definicoes', I.def, 'Definições', '#8e8e93')}
     </div>`);
   }
   function escolherData() {
