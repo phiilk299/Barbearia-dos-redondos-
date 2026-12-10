@@ -145,14 +145,21 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v33 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v34 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
     const d = E().definicoes;
     $('.topo h1 button').innerHTML = `${esc(d.nome)}<span class="sub">${ui.pagina === 'agenda' ? 'Agenda' : tituloPagina()}</span>`;
     const logo = $('.topo .logo');
-    if (!$('img', logo)) logo.insertAdjacentHTML('afterbegin', `<img src="./icones/logo.png" alt="">`);
+    const pessoal = Sinc.ativo && Sinc.espaco !== 'barbearia';
+    logo.classList.toggle('pessoal', pessoal);
+    const atual = $('img, .inicial', logo);
+    if (pessoal) {
+      // agenda pessoal: em vez do logótipo da barbearia, a inicial do nome num círculo verde
+      const inicial = (d.nome || '?').trim().charAt(0).toUpperCase();
+      if (!atual || atual.tagName === 'IMG' || atual.textContent !== inicial) { if (atual) atual.remove(); logo.insertAdjacentHTML('afterbegin', `<span class="inicial">${esc(inicial)}</span>`); }
+    } else if (!atual || atual.tagName !== 'IMG') { if (atual) atual.remove(); logo.insertAdjacentHTML('afterbegin', `<img src="./icones/logo.png" alt="">`); }
     aplicarLuzes();
   }
   function aplicarLuzes() {
@@ -816,7 +823,7 @@
       case 'nav': ir(el.dataset.pagina); break;
       case 'ir': ir(el.dataset.pagina); break;
       case 'mais': abrirMais(); break;
-      case 'fechar-folha': fecharFolha(); break;
+      case 'fechar-folha': if (el.classList.contains('fundo') && ultimoAlvo && ultimoAlvo !== el && folha.contains(ultimoAlvo) && Date.now() - ultimoToque < 1500) break; fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
       case 'hoje': ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); break;
       case 'escolher-data': if (ui.arrastouAte && Date.now() - ui.arrastouAte < 700) break; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; break;
@@ -1116,8 +1123,12 @@
   window.addEventListener('orientationchange', () => setTimeout(seguirTeclado, 300));
   // Só conta como "a escrever" quando o foco vem de um toque do utilizador: o foco automático
   // (ao abrir uma folha) não abre o teclado no iPhone e não deve fazer a folha subir.
-  ['touchstart', 'pointerdown', 'mousedown'].forEach((n) => document.addEventListener(n, (ev) => { ultimoToque = Date.now(); ultimoAlvo = ev.target; if (campoDeTexto(ev.target)) setTimeout(seguirTeclado, 50); }, { passive: true, capture: true }));
-  document.addEventListener('focusin', (ev) => { if (campoDeTexto(ev.target) && tocouNoCampo(ev.target)) seguirTeclado(); });
+  // Atenção: a folha só pode subir DEPOIS de o dedo largar. Se subisse ainda com o dedo no ecrã,
+  // o toque acabava no fundo escuro (que fecha a folha) em vez de no campo.
+  ['touchstart', 'pointerdown', 'mousedown'].forEach((n) => document.addEventListener(n, (ev) => { ultimoToque = Date.now(); ultimoAlvo = ev.target; }, { passive: true, capture: true }));
+  document.addEventListener('focusin', (ev) => { if (campoDeTexto(ev.target) && tocouNoCampo(ev.target)) setTimeout(seguirTeclado, 0); });
+  // o campo já tinha o foco (foco automático) e toca-se nele outra vez: não há focusin, há click
+  document.addEventListener('click', (ev) => { if (campoDeTexto(ev.target) && tocouNoCampo(ev.target)) setTimeout(seguirTeclado, 0); }, true);
   document.addEventListener('focusout', () => setTimeout(seguirTeclado, 200));
   // sem zoom por pinça (o iPhone ignora o user-scalable do viewport); o duplo toque trata-o o touch-action do CSS
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false }));

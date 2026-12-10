@@ -81,6 +81,9 @@ h1, h2, h3 { font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: 0.
 .topo { position: relative; }
 .topo .logo { position: absolute; left: 14px; top: calc(8px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--borda), 0 0 16px rgba(255,45,64,0.25); background: #1a1a22; }
 .topo .logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+/* agenda pessoal: círculo verde com a inicial, em vez do logótipo */
+.topo .logo.pessoal { background: linear-gradient(160deg, #34c759, #1f8f3e); box-shadow: 0 0 0 1px var(--borda), 0 0 16px rgba(52,199,89,0.35); }
+.topo .logo .inicial { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 0; }
 .topo .logo .badge { position: absolute; top: -4px; right: -6px; background: var(--acento); color: #fff; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; box-shadow: 0 0 10px var(--acento-brilho), 0 0 0 2px var(--fundo); }
 .topo h1 { flex: 1; min-width: 0; padding: 0 50px; }
 .topo h1 button { width: 100%; text-align: center; font-size: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 0; }
