@@ -136,6 +136,13 @@
     desenharTopo();
     $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
     if (ui.pagina === 'agenda') rolarParaAgora();
+    const diag = $('#diag');
+    if (diag) {
+      const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
+      document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
+      const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
+      diag.textContent = `ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+    }
   }
   function desenharTopo() {
     const d = E().definicoes;
@@ -444,6 +451,7 @@
         <div class="acoes"><button class="botao" data-acao="repor-exemplo">Repor exemplo</button><button class="botao perigo" data-acao="apagar-tudo">Apagar tudo</button></div>
       </div>
       <p class="vazio" style="font-size:12px;padding:8px">Agenda Barbearia · versão de amostra</p>
+      <p class="vazio" id="diag" style="font-size:11px;padding:0 8px 8px;line-height:1.5"></p>
     </div>`;
   }
   function formBarbeiro(b) {
@@ -755,7 +763,8 @@
   ui.ultimaHoje = Dados.hoje();
   // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
   const ajustarAltura = () => {
-    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const vv = window.visualViewport ? window.visualViewport.height : 0;
+    const h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, vv || 0);
     document.documentElement.style.setProperty('--altura-ecra', `${Math.round(h)}px`);
     if (window.scrollY) window.scrollTo(0, 0);
   };
