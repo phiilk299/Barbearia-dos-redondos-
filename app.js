@@ -156,7 +156,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v47 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v48 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -1086,7 +1086,7 @@
     if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
     if (!modoScrub && !ev.target.closest('.dia-nav .data')) return;
     if (ev.target.closest('.topo, #fab')) return;
-    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false };
+    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, emModo: modoScrub, ultX: ev.touches[0].clientX, ultT: Date.now(), acum: 0 };
   }, { passive: true });
   // No modo scroll há sempre uma pílula fixa em cima com o dia (a data pode sair do ecrã ao rolar).
   function pilulaScrub() {
@@ -1106,9 +1106,15 @@
     // Cada arrasto fica preso a um eixo, decidido nos primeiros píxeis: para os lados anda nos dias,
     // para cima/baixo rola a agenda. Assim um pequeno desvio da mão não muda de dia a meio do scroll
     // (o que redesenhava a agenda e dava a sensação de prender), nem rola a meio da escolha do dia.
-    if (!scrub.mexeu) { scrub.mexeu = true; scrub.eixo = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; if (!modoScrub) entrarModoScrub(); }
+    if (!scrub.mexeu) { scrub.mexeu = true; scrub.eixo = Math.abs(dx) * 1.3 >= Math.abs(dy) ? 'x' : 'y'; if (!modoScrub) entrarModoScrub(); }
     if (scrub.eixo === 'x') {
-      const dias = Math.round(dx / 16);   // um dia por cada 16 px
+      // Em cima da data (o primeiro arrasto): sempre um dia por cada 16 px, para acertar no dia.
+      // Já no modo scroll (dedo pousado outra vez): devagar é igual; depressa anda até 4 dias por cada 16 px.
+      const agora = Date.now(), x = ev.touches[0].clientX;
+      const ddx = x - scrub.ultX, dt = Math.max(1, agora - scrub.ultT), vel = Math.abs(ddx) / dt;   // px por ms
+      const mult = !scrub.emModo || vel < 0.5 ? 1 : Math.min(4, 1 + (vel - 0.5) * 3);
+      scrub.acum += (ddx / 16) * mult; scrub.ultX = x; scrub.ultT = agora;
+      const dias = Math.round(scrub.acum);
       if (dias !== scrub.dias) { scrub.dias = dias; ui.data = Dados.somaDias(scrub.data0, dias); ui.jaRolou = true; atualizarDiaNoSitio(); }
     } else {
       // sentido natural e contínuo, a seguir o dedo: para baixo traz a agenda para baixo (horas mais cedo)
