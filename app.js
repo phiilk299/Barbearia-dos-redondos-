@@ -73,6 +73,7 @@
   // ------------------------------------------- 2) folha, diálogo, toast
   const folha = $('#folha');
   function abrirFolha(titulo, html, aoAbrir) {
+    if (modoScrub) sairModoScrub();   // abrir o menu, uma marcação ou um formulário sai do modo scroll
     folha.innerHTML = `<div class="fundo" data-acao="fechar-folha"></div>
       <div class="caixa" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
         <div class="pega"></div>
@@ -157,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v55 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v56 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -214,7 +215,7 @@
       erro.textContent = msg; erro.classList.remove('oculto'); b.disabled = false; b.textContent = 'Entrar';
     }
   }
-  function ir(pagina) { ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
+  function ir(pagina) { if (modoScrub) sairModoScrub(); ui.pagina = pagina; fecharFolha(); desenhar(); ecra.scrollTop = 0; }
 
   // --- Agenda ---------------------------------------------------------------
   const marcacoesDoDia = (data) => E().marcacoes.filter((m) => m.data === data).sort((a, b) => a.inicio - b.inicio);
