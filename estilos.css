@@ -262,6 +262,15 @@ html.modo-scrub main#ecra { touch-action: none; }   /* no modo scroll, o dedo em
 }
 .marc .n { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .marc.longa .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
+/* agenda encolhida (pinça): caixas mais baixas, letra mais pequena, sem o serviço */
+html[data-escala="media"] .marc { padding: 1px 5px 1px 7px; }
+html[data-escala="media"] .marc .n { font-size: 12px; }
+html[data-escala="media"] .marc .s { font-size: 10px; }
+html[data-escala="pequena"] .marc { padding: 0 4px 0 6px; border-radius: 6px; line-height: 1.1; }
+html[data-escala="pequena"] .marc .n { font-size: 10px; }
+html[data-escala="pequena"] .marc.longa .n { white-space: nowrap; display: block; }
+html[data-escala="pequena"] .marc .s { display: none; }
+html[data-escala="pequena"] .horas div { font-size: 10px; }
 .marc .s { color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 .marc.feito { opacity: .5; }
 .marc.feito .n::before { content: '✓ '; color: var(--bom); }

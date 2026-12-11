@@ -16,7 +16,16 @@
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
   const ui = { pagina: 'agenda', vista: 'dia', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
   let arr = null;   // marcação a ser arrastada na agenda (ver mais abaixo)
-  let modoScrub = false;   // modo scroll da data (ver scrubber, mais abaixo); declarado aqui porque desenhar() o lê
+  let modoScrub = false;
+  // escala da agenda: altura de 15 minutos em px (pinçar na agenda muda-a); fica só neste telemóvel
+  const ESCALA_MIN = 7, ESCALA_MAX = 44, ESCALA_LOCAL = 'barbearia.escala.v1';
+  let escala = 22; try { escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, parseFloat(localStorage.getItem(ESCALA_LOCAL)) || 22)); } catch (e) { /* ignora */ }
+  function aplicarEscala(px) {
+    escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, px));
+    document.documentElement.style.setProperty('--alt-slot', `${escala.toFixed(2)}px`);
+    document.documentElement.dataset.escala = escala < 13 ? 'pequena' : escala < 18 ? 'media' : 'normal';
+  }
+  aplicarEscala(escala);   // modo scroll da data (ver scrubber, mais abaixo); declarado aqui porque desenhar() o lê
 
   // ---------------------------------------------------------------- 1) ajudas
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,7 +156,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v46 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v47 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -1124,7 +1133,15 @@
   const naAgenda = () => ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !$('#dialogo').classList.contains('aberto');
   document.addEventListener('touchstart', (ev) => {
     if (!naAgenda() || modoScrub) return;
-    if (ev.touches.length === 2) { if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; } pinca = { d0: dist(ev.touches), feito: false }; deslize = null; return; }
+    if (ev.touches.length === 2) {
+      if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; }
+      scrub = null;
+      const grelha = $('#dia-corpo .grelha'); const re = ecra.getBoundingClientRect();
+      // o ponto (hora) entre os dois dedos fica no sítio enquanto a escala muda
+      const meioY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
+      pinca = { d0: dist(ev.touches), feito: false, escala0: escala, scroll0: ecra.scrollTop, meioY, grelhaTopo: grelha ? grelha.getBoundingClientRect().top - re.top + ecra.scrollTop : 0, ecraTopo: re.top };
+      deslize = null; return;
+    }
     if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje, .dia-nav .data')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   document.addEventListener('touchmove', (ev) => {
@@ -1132,11 +1149,21 @@
     ev.preventDefault();
     if (pinca.feito) return;
     const r = dist(ev.touches) / pinca.d0;
-    if (ui.vista === 'dia' && r < 0.72) { pinca.feito = true; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; }
+    if (ui.vista === 'dia') {
+      // chegou ao mínimo e continua a fechar os dedos (ou já estava no mínimo): abre o mês
+      if (r < (ESCALA_MIN / pinca.escala0) * 0.72) { pinca.feito = true; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; return; }
+      const antes = escala; aplicarEscala(pinca.escala0 * r);
+      if (escala !== antes) {
+        // manter a hora que está entre os dedos no mesmo sítio do ecrã
+        const yDedos = pinca.meioY - pinca.ecraTopo;                 // posição dos dedos dentro do ecrã
+        const yGrelha = pinca.scroll0 + yDedos - pinca.grelhaTopo;   // a que altura da grelha (na escala inicial) estavam
+        ecra.scrollTop = Math.max(0, pinca.grelhaTopo + yGrelha * (escala / pinca.escala0) - yDedos);
+      }
+    }
     else if (ui.vista === 'mes' && r > 1.35) { pinca.feito = true; ui.vista = 'dia'; ui.jaRolou = false; desenhar(); }
   }, { passive: false });
   document.addEventListener('touchend', (ev) => {
-    if (pinca) { if (ev.touches.length < 2) pinca = null; deslize = null; return; }
+    if (pinca) { if (ev.touches.length < 2) { pinca = null; try { localStorage.setItem(ESCALA_LOCAL, String(escala)); } catch (e) { /* ignora */ } } deslize = null; return; }
     if (!deslize || !naAgenda() || (arr && arr.ativo)) { deslize = null; return; }
     const t = ev.changedTouches[0]; const dx = t.clientX - deslize.x, dy = t.clientY - deslize.y, dt = Date.now() - deslize.t; deslize = null;
     if (Math.abs(dx) < 70 || Math.abs(dy) > 50 || dt > 600) return;
