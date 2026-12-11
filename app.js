@@ -149,14 +149,14 @@
     desenharTopo();
     $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
     if (ui.pagina === 'entrar') { const i = $('#e-email'); if (i && !i.value) setTimeout(() => i.focus(), 100); }
-    if (ui.pagina === 'agenda') rolarParaAgora();
+    if (ui.pagina === 'agenda') { medirNav(); rolarParaAgora(); }
     if (modoScrub) { if (ui.pagina === 'agenda' && ui.vista === 'dia') { const d = $('.dia-nav .data'); if (d) d.classList.add('a-esfregar'); } else sairModoScrub(); }
     const diag = $('#diag');
     if (diag) {
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v48 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v49 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -324,6 +324,7 @@
     return `<strong class="tri"><span class="sem">${diaSemana(data)},</span><span class="num">${o.getDate()}</span><span class="mes">${MESES[o.getMonth()]}${ano}</span></strong><span>${sub}</span>`;
   }
   // Atualiza o dia mostrado sem reconstruir a barra da data (usado pelo scrubber)
+  function medirNav() { const n = $('.dia-nav'); if (n) document.documentElement.style.setProperty('--alt-nav', `${n.offsetHeight}px`); }
   function atualizarDiaNoSitio() {
     const t = $('#titulo-dia'); if (t) t.innerHTML = tituloDia(ui.data);
     const corpo = $('#dia-corpo'); if (!corpo) return;
@@ -1094,9 +1095,10 @@
     const topo = $('.topo');
     if (!modoScrub || !topo) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement('div'); p.id = 'scrub-pilula'; document.body.appendChild(p); }
-    const o = dataObj(ui.data);
-    p.innerHTML = `<span class="sem">${DIAS_C[o.getDay()]}</span><b>${o.getDate()}</b><span class="mes">${MESES[o.getMonth()]}</span><small>↔ dias · ↕ agenda · toca para sair</small>`;
-    p.style.top = `${Math.round(topo.getBoundingClientRect().bottom + 8)}px`;
+    // a data está sempre à vista (a barra é fixa); a pílula é só a dica, por baixo da barra
+    p.innerHTML = `<small>modo scroll · ↔ dias · ↕ agenda · toca para sair</small>`;
+    const nav = $('.dia-nav');
+    p.style.top = `${Math.round((nav ? nav.getBoundingClientRect().bottom : topo.getBoundingClientRect().bottom) + 6)}px`;
   }
   document.addEventListener('touchmove', (ev) => {
     if (!scrub || ev.touches.length !== 1) return;
