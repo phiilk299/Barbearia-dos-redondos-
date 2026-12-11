@@ -273,6 +273,8 @@ html[data-escala="pequena"] .marc .n { font-size: 10px; }
 html[data-escala="pequena"] .marc.longa .n { white-space: nowrap; display: block; }
 html[data-escala="pequena"] .marc .s { display: none; }
 html[data-escala="pequena"] .horas div { font-size: 10px; }
+.marc.estreita { padding: 2px 4px 2px 7px; }
+.marc.estreita .n { font-size: 12px; }
 .marc .s { color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 .marc.feito { opacity: .5; }
 .marc.feito .n::before { content: '✓ '; color: var(--bom); }
