@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v57 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v58 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -1220,9 +1220,13 @@
     if (!scrub) return;
     if (scrub.fantasma) { scrub.fantasma.remove(); scrub.fantasma = null; }
     if (modoScrub) {
-      ui.arrastouAte = Date.now();
-      // um toque simples (sem arrastar) sai do modo; o clique que o iOS gera a seguir é ignorado
-      if (!scrub.mexeu) { sairModoScrub(); ui.ignorarCliqueAte = Date.now() + 700; }
+      if (!scrub.mexeu) {
+        // um toque simples (sem arrastar) sai do modo. Em cima de uma marcação, o mesmo toque
+        // também a abre (o clique segue); noutro sítio qualquer, o clique que o iOS gera é ignorado.
+        sairModoScrub();
+        if (scrub.alvo && scrub.alvo.closest && scrub.alvo.closest('.marc')) { ui.arrastouAte = 0; ui.ignorarCliqueAte = 0; }
+        else ui.ignorarCliqueAte = Date.now() + 700;
+      } else ui.arrastouAte = Date.now();
     }
     scrub = null;
   };
