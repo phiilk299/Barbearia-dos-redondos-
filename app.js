@@ -156,7 +156,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v52 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v53 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -329,7 +329,14 @@
     const t = $('#titulo-dia'); if (t) t.innerHTML = tituloDia(ui.data);
     const corpo = $('#dia-corpo'); if (!corpo) return;
     const html = ecraAgenda(); const tmp = document.createElement('div'); tmp.innerHTML = html;
-    const novo = tmp.querySelector('#dia-corpo'); if (novo) corpo.replaceWith(novo);
+    const novo = tmp.querySelector('#dia-corpo'); if (!novo) return;
+    // No iPhone, se o elemento onde o dedo pousou for tirado do ecrã, os movimentos seguintes
+    // desse dedo deixam de chegar. No modo scroll o dedo está em cima da grelha, por isso a grelha
+    // antiga fica escondida (mas no sítio) até se largar o dedo; a nova aparece ao lado.
+    if (scrub && scrub.alvo && corpo.contains(scrub.alvo)) {
+      scrub.fantasma = corpo; corpo.id = 'dia-corpo-fantasma'; corpo.style.display = 'none';
+      corpo.insertAdjacentElement('afterend', novo);
+    } else corpo.replaceWith(novo);
   }
   function rolarParaAgora() {
     const linha = $('#linha-agora');
@@ -1087,7 +1094,7 @@
     if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
     if (!modoScrub && !ev.target.closest('.dia-nav .data')) return;
     if (ev.target.closest('.topo, #fab')) return;
-    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, emModo: modoScrub, ultX: ev.touches[0].clientX, ultT: Date.now(), acum: 0 };
+    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, emModo: modoScrub, alvo: ev.target };
   }, { passive: true });
   // No modo scroll há sempre uma pílula fixa em cima com o dia (a data pode sair do ecrã ao rolar).
   function pilulaScrub() {
@@ -1121,6 +1128,7 @@
   }, { passive: false });
   const fimScrub = () => {
     if (!scrub) return;
+    if (scrub.fantasma) { scrub.fantasma.remove(); scrub.fantasma = null; }
     if (modoScrub) {
       ui.arrastouAte = Date.now();
       // um toque simples (sem arrastar) sai do modo; o clique que o iOS gera a seguir é ignorado
