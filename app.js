@@ -16,6 +16,7 @@
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
   const ui = { pagina: 'agenda', vista: 'dia', data: Dados.hoje(), filtro: 'todos', pesquisa: '', pesquisaStock: '' };
   let arr = null;   // marcação a ser arrastada na agenda (ver mais abaixo)
+  let modoScrub = false;   // modo scroll da data (ver scrubber, mais abaixo); declarado aqui porque desenhar() o lê
 
   // ---------------------------------------------------------------- 1) ajudas
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -140,12 +141,13 @@
     $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
     if (ui.pagina === 'entrar') { const i = $('#e-email'); if (i && !i.value) setTimeout(() => i.focus(), 100); }
     if (ui.pagina === 'agenda') rolarParaAgora();
+    if (modoScrub) { if (ui.pagina === 'agenda' && ui.vista === 'dia') { const d = $('.dia-nav .data'); if (d) d.classList.add('a-esfregar'); } else sairModoScrub(); }
     const diag = $('#diag');
     if (diag) {
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v43 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v44 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -341,6 +343,7 @@
     return `<div class="pagina">
       <div class="cabeca"><h2>Clientes</h2><span class="meta">${E().clientes.length} · últimos primeiro</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="pesquisa">${I.lupa}<input id="pesq-clientes" type="search" placeholder="Nome ou telefone" value="${esc(ui.pesquisa)}" autocomplete="off"></div>
+      <button class="botao largo" style="margin:0 0 12px" data-acao="novo-cliente" data-nome="">${I.mais_} Adicionar cliente</button>
       <div class="lista">
         ${lista.length === 0 ? `<div class="vazio">${I.clientes}<div>${q ? 'Nenhum cliente com esse nome.' : 'Ainda sem clientes.'}</div>${q ? `<button class="botao" style="margin-top:10px" data-acao="novo-cliente" data-nome="${esc(ui.pesquisa)}">Criar “${esc(ui.pesquisa)}”</button>` : ''}</div>` : ''}
         ${lista.map((c) => {
@@ -826,6 +829,7 @@
 
   // ------------------------------------------- 5) arranque e eventos
   document.addEventListener('click', async (ev) => {
+    if (ui.ignorarCliqueAte && Date.now() < ui.ignorarCliqueAte) { ev.preventDefault(); return; }   // o toque que saiu do modo scroll
     const el = ev.target.closest('[data-acao]'); if (!el) return;
     const a = el.dataset.acao, id = el.dataset.id;
     switch (a) {
@@ -852,7 +856,7 @@
       case 'apagar-marcacao': apagarMarcacao(id); break;
       case 'estado': { const m = porId(E().marcacoes, id); if (m) { m.estado = el.dataset.v; Dados.guardar(); abrirMarcacao(id); desenhar(); } break; }
       case 'abrir-cliente': abrirCliente(id); break;
-      case 'novo-cliente': ui.pesquisa = el.dataset.nome || ui.pesquisa; formCliente(null); break;
+      case 'novo-cliente': ui.pesquisa = el.dataset.nome || ''; formCliente(null); break;
       case 'editar-cliente': formCliente(cliente(id)); break;
       case 'apagar-cliente': apagarCliente(id); break;
       case 'editar-servico': formServico(id ? servico(id) : null); break;
@@ -951,7 +955,7 @@
   };
   const arrumar = () => { atualizarHorario(); if (Dados.limparExemplo()) toast('Dados de exemplo removidos'); };
   $('#fab').innerHTML = `${I.mais_}Marcar`;
-  $('#fab').onclick = () => formMarcacao({});
+  $('#fab').onclick = () => { if (ui.ignorarCliqueAte && Date.now() < ui.ignorarCliqueAte) return; formMarcacao({}); };
   // a agenda partilhada: se houver ligação configurada, é preciso entrar
   const ligado = Sinc.iniciar({
     aoMudar: () => { if (!folha.classList.contains('aberta') || ui.pagina !== 'agenda') { ui.jaRolou = true; desenhar(); } else { ui.jaRolou = true; desenhar(); } },
@@ -1038,7 +1042,7 @@
     ui.jaRolou = true; desenhar();
   }
   document.addEventListener('touchstart', (ev) => {
-    if (ui.pagina !== 'agenda' || folha.classList.contains('aberta') || ev.touches.length !== 1) return;
+    if (ui.pagina !== 'agenda' || folha.classList.contains('aberta') || ev.touches.length !== 1 || modoScrub) return;
     const el = ev.target.closest('.marc'); if (!el) return;
     const t = ev.touches[0];
     if (arr) cancelarArrasto();
@@ -1054,23 +1058,35 @@
   document.addEventListener('touchend', largarArrasto);
   document.addEventListener('touchcancel', cancelarArrasto);
 
-  // ---- scrubber: dedo em cima da data, arrastar para os lados anda nos dias ---------
+  // ---- scrubber ("modo scroll"): dedo em cima da data e arrastar para os lados anda nos dias,
+  // para cima/baixo rola a agenda. Ao largar o dedo o modo FICA ligado: pode-se voltar a pousar o
+  // dedo em qualquer sítio da agenda e continuar. Sai-se com um toque simples no ecrã, e a agenda
+  // fica exatamente onde está. -----------------------------------------------------------------
   let scrub = null;
+  function entrarModoScrub() {
+    modoScrub = true; document.documentElement.classList.add('modo-scrub');
+    const d = $('.dia-nav .data'); if (d) d.classList.add('a-esfregar');
+    pilulaScrub();
+  }
+  function sairModoScrub() {
+    modoScrub = false; document.documentElement.classList.remove('modo-scrub');
+    const d = $('.dia-nav .data'); if (d) d.classList.remove('a-esfregar');
+    pilulaScrub();
+  }
   document.addEventListener('touchstart', (ev) => {
     if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
-    const alvo = ev.target.closest('.dia-nav .data'); if (!alvo) return;
-    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, el: alvo };
+    if (!modoScrub && !ev.target.closest('.dia-nav .data')) return;
+    if (ev.target.closest('.topo, #fab')) return;
+    scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false };
   }, { passive: true });
-  // Enquanto se arrasta, se a data sair do ecrã (porque se desceu o dedo para ver a agenda),
-  // aparece uma pílula fixa em cima com o dia.
+  // No modo scroll há sempre uma pílula fixa em cima com o dia (a data pode sair do ecrã ao rolar).
   function pilulaScrub() {
     let p = $('#scrub-pilula');
-    const titulo = $('#titulo-dia'), topo = $('.topo');
-    const escondido = scrub && scrub.mexeu && titulo && topo && titulo.getBoundingClientRect().bottom < topo.getBoundingClientRect().bottom + 20;
-    if (!escondido) { if (p) p.remove(); return; }
+    const topo = $('.topo');
+    if (!modoScrub || !topo) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement('div'); p.id = 'scrub-pilula'; document.body.appendChild(p); }
     const o = dataObj(ui.data);
-    p.innerHTML = `<span class="sem">${DIAS_C[o.getDay()]}</span><b>${o.getDate()}</b><span class="mes">${MESES[o.getMonth()]}</span>`;
+    p.innerHTML = `<span class="sem">${DIAS_C[o.getDay()]}</span><b>${o.getDate()}</b><span class="mes">${MESES[o.getMonth()]}</span><small>↔ dias · ↕ agenda · toca para sair</small>`;
     p.style.top = `${Math.round(topo.getBoundingClientRect().bottom + 8)}px`;
   }
   document.addEventListener('touchmove', (ev) => {
@@ -1078,16 +1094,24 @@
     const dx = ev.touches[0].clientX - scrub.x0, dy = ev.touches[0].clientY - scrub.y0;
     if (ev.cancelable) ev.preventDefault();   // desde o primeiro movimento, para o iOS não começar um scroll
     if (!scrub.mexeu && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
-    if (!scrub.mexeu) { scrub.mexeu = true; scrub.el.classList.add('a-esfregar'); }
+    if (!scrub.mexeu) { scrub.mexeu = true; if (!modoScrub) entrarModoScrub(); }
     const dias = Math.round(dx / 16);   // um dia por cada 16 px
     if (dias !== scrub.dias) { scrub.dias = dias; ui.data = Dados.somaDias(scrub.data0, dias); ui.jaRolou = true; atualizarDiaNoSitio(); }
-    // descer (ou subir) o dedo sem largar rola a agenda, para espreitar o dia escolhido
+    // para cima/baixo rola a agenda
     const folga = 24;
     if (Math.abs(dy) > folga) ecra.scrollTop = Math.max(0, scrub.scroll0 + Math.sign(dy) * (Math.abs(dy) - folga) * 2.2);
     else if (ecra.scrollTop !== scrub.scroll0) ecra.scrollTop = scrub.scroll0;
     pilulaScrub();
   }, { passive: false });
-  const fimScrub = () => { if (!scrub) return; if (scrub.mexeu) { scrub.el.classList.remove('a-esfregar'); ui.arrastouAte = Date.now(); } scrub = null; pilulaScrub(); };
+  const fimScrub = () => {
+    if (!scrub) return;
+    if (modoScrub) {
+      ui.arrastouAte = Date.now();
+      // um toque simples (sem arrastar) sai do modo; o clique que o iOS gera a seguir é ignorado
+      if (!scrub.mexeu) { sairModoScrub(); ui.ignorarCliqueAte = Date.now() + 700; }
+    }
+    scrub = null;
+  };
   document.addEventListener('touchend', fimScrub); document.addEventListener('touchcancel', fimScrub);
 
   // ---- pinçar (dia <-> mês) e deslizar (dia anterior / seguinte) -----------------
@@ -1095,7 +1119,7 @@
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const naAgenda = () => ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !$('#dialogo').classList.contains('aberto');
   document.addEventListener('touchstart', (ev) => {
-    if (!naAgenda()) return;
+    if (!naAgenda() || modoScrub) return;
     if (ev.touches.length === 2) { if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; } pinca = { d0: dist(ev.touches), feito: false }; deslize = null; return; }
     if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje, .dia-nav .data')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
   }, { passive: true });

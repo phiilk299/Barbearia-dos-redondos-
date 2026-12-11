@@ -181,6 +181,8 @@ button.pilula { cursor: pointer; }
 .dia-nav .data strong.tri .mes { text-align: left; white-space: nowrap; }
 .dia-nav .data strong.tri .num { min-width: 30px; text-align: center; }
 #scrub-pilula { position: fixed; left: 50%; transform: translateX(-50%); z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; column-gap: 8px; padding: 8px 18px; border-radius: 22px; background: rgba(20,20,28,0.85); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--borda); box-shadow: 0 8px 30px rgba(0,0,0,0.5); font-size: 18px; font-weight: 600; color: var(--texto); pointer-events: none; }
+html.modo-scrub main#ecra { touch-action: none; }   /* no modo scroll, o dedo em qualquer sítio é nosso */
+#scrub-pilula small { grid-column: 1 / -1; text-align: center; font-size: 11px; font-weight: 500; color: var(--texto-3); letter-spacing: 0.04em; margin-top: 2px; }
 #scrub-pilula b { font-size: 26px; color: #ff8a80; min-width: 34px; text-align: center; }
 #scrub-pilula .sem { text-align: right; color: var(--texto-2); } #scrub-pilula .mes { text-align: left; color: var(--texto-2); }
 .dia-nav .data span { color: var(--texto-2); font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
