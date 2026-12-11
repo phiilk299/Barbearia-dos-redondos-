@@ -266,12 +266,19 @@ html.modo-scrub main#ecra { touch-action: none; }   /* no modo scroll, o dedo em
 .marc.longa .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
 /* agenda encolhida (pinça): caixas mais baixas, letra mais pequena, sem o serviço */
 html[data-escala="media"] .marc { padding: 1px 5px 1px 7px; }
-html[data-escala="media"] .marc .n { font-size: 12px; }
+html[data-escala="media"] .marc .n { font-size: 13px; }
 html[data-escala="media"] .marc .s { font-size: 10px; }
-html[data-escala="pequena"] .marc { padding: 0 4px 0 6px; border-radius: 6px; line-height: 1.1; }
-html[data-escala="pequena"] .marc .n { font-size: 10px; }
+html[data-escala="pequena"] .marc { padding: 0 4px 0 6px; border-radius: 6px; line-height: 1; }
+html[data-escala="pequena"] .marc .n { font-size: 12px; line-height: 1; }
 html[data-escala="pequena"] .marc.longa .n { white-space: nowrap; display: block; }
 html[data-escala="pequena"] .marc .s { display: none; }
+/* só com o nome (caixa baixa): nome ao centro, em vez de encostado em cima */
+.marc.so-nome, html[data-escala="pequena"] .marc { justify-content: center; padding-top: 0; padding-bottom: 0; }
+.marc.so-nome .n { line-height: 1.05; }
+html[data-escala="pequena"] .marc .n { white-space: nowrap; display: block; line-height: 1; }
+html[data-escala="normal"] .marc.so-nome .n { font-size: 14px; }
+/* 15 min com a agenda muito encolhida: não cabe texto, fica só a cor */
+html[data-escala="pequena"] .marc.curta .n { display: none; }
 html[data-escala="pequena"] .horas div { font-size: 10px; }
 .marc.estreita { padding: 2px 4px 2px 7px; }
 .marc.estreita .n { font-size: 12px; }

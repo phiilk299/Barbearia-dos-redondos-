@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v56 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v57 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -322,11 +322,12 @@
               ${comFaixas(todas.filter((m) => m.barbeiroId === b.id)).map(({ m, faixa, faixas }) => {
                 const passado = data < hoje || (data === hoje && m.inicio + m.duracao < agoraMin());
                 const estreita = faixas > 1;
+                const comServico = !estreita && (m.duracao >= 45 || (m.duracao >= 20 && nomeCliente(m).length <= 14));
                 // marcações sobrepostas ficam lado a lado, cada uma na sua faixa, em vez de uma em cima da outra
                 const lado = estreita ? `left:calc(${(faixa / faixas * 100).toFixed(2)}% + 3px);right:auto;width:calc(${(100 / faixas).toFixed(2)}% - ${faixa === faixas - 1 ? 6 : 4}px);` : '';
-                return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''} ${m.duracao >= 30 ? 'longa' : ''} ${estreita ? 'estreita' : ''}" style="--cor:${b.cor};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px);${lado}" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
+                return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''} ${m.duracao >= 30 ? 'longa' : 'curta'} ${estreita ? 'estreita' : ''} ${comServico ? '' : 'so-nome'}" style="--cor:${b.cor};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px);${lado}" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
                   <span class="n">${esc(nomeCliente(m))}</span>
-                  ${!estreita && (m.duracao >= 45 || (m.duracao >= 20 && nomeCliente(m).length <= 14)) ? `<span class="s">${esc(nomeServico(m))}${m.nota ? ' · ' + esc(m.nota) : ''}</span>` : ''}
+                  ${comServico ? `<span class="s">${esc(nomeServico(m))}${m.nota ? ' · ' + esc(m.nota) : ''}</span>` : ''}
                 </button>`;
               }).join('')}
             </div>`).join('')}
