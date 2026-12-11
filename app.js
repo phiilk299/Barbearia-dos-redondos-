@@ -63,6 +63,7 @@
     carrinho: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
     caixa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12"/></svg>',
     alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A7 7 0 0 0 6.3 9M17 17.5A7 7 0 0 1 6.3 15"/><path d="M3 10.5h10M3 13.5h10"/></svg>',
     def: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     tesoura: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
     lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
@@ -141,7 +142,7 @@
   const ecra = $('#ecra');
   function desenhar() {
     if (arr && arr.ativo) { clearTimeout(arr.timer); arr = null; }
-    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, definicoes: ecraDefinicoes, entrar: ecraEntrar };
+    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, faturacao: ecraFaturacao, definicoes: ecraDefinicoes, entrar: ecraEntrar };
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
     const falta = contarEmFalta();
     const badge = $('.topo .logo .badge');
@@ -156,7 +157,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v53 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v54 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -185,7 +186,7 @@
     document.documentElement.dataset.luzForca = l.forca || 'fracas';
     document.documentElement.dataset.luzCor = l.cor || 'vermelho-azul';
   }
-  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', definicoes: 'Definições', entrar: 'Entrar' }[ui.pagina] || '');
+  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', faturacao: 'Faturação', definicoes: 'Definições', entrar: 'Entrar' }[ui.pagina] || '');
   function ecraEntrar() {
     return `<div class="pagina" style="padding-top:40px">
       <div class="cartao" style="max-width:420px;margin:0 auto">
@@ -467,6 +468,61 @@
   }
 
   // --- Compras ---------------------------------------------------------------
+  // ------------------------------------------- faturação: o que cada barbeiro faturou (marcações dadas como Feito)
+  const precoDe = (m) => { if (m.preco != null) return Number(m.preco) || 0; const s = servico(m.servicoId); return s && s.preco != null ? Number(s.preco) || 0 : 0; };
+  function periodoFat() {
+    const f = ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() });
+    const d = dataObj(f.ref); let ini, fim, rotulo;
+    if (f.periodo === 'dia') { ini = fim = f.ref; rotulo = `${diaSemana(f.ref)}, ${dataBonita(f.ref)}`; }
+    else if (f.periodo === 'semana') {
+      const seg = Dados.somaDias(f.ref, -((d.getDay() + 6) % 7)); ini = seg; fim = Dados.somaDias(seg, 6);
+      rotulo = `${dataBonita(ini)} – ${dataBonita(fim)}`;
+    }
+    else if (f.periodo === 'ano') { ini = `${d.getFullYear()}-01-01`; fim = `${d.getFullYear()}-12-31`; rotulo = String(d.getFullYear()); }
+    else { ini = Dados.dataISO(new Date(d.getFullYear(), d.getMonth(), 1)); fim = Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + 1, 0)); rotulo = `${MESES_L[d.getMonth()]} ${d.getFullYear()}`; }
+    return { ...f, ini, fim, rotulo };
+  }
+  function moverFat(n) {
+    const f = ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() }); const d = dataObj(f.ref);
+    if (f.periodo === 'dia') f.ref = Dados.somaDias(f.ref, n);
+    else if (f.periodo === 'semana') f.ref = Dados.somaDias(f.ref, 7 * n);
+    else if (f.periodo === 'ano') f.ref = Dados.dataISO(new Date(d.getFullYear() + n, d.getMonth(), 1));
+    else f.ref = Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + n, 1));
+  }
+  function ecraFaturacao() {
+    const f = periodoFat();
+    const feitas = E().marcacoes.filter((m) => m.estado === 'feito' && m.data >= f.ini && m.data <= f.fim);
+    const total = feitas.reduce((s, m) => s + precoDe(m), 0);
+    const seg = (v, t) => `<button class="botao pequeno ${f.periodo === v ? 'sel' : ''}" data-acao="fat-periodo" data-v="${v}">${t}</button>`;
+    const porBarbeiro = barbeirosAtivos().map((b) => {
+      const minhas = feitas.filter((m) => m.barbeiroId === b.id);
+      const soma = minhas.reduce((s, m) => s + precoDe(m), 0);
+      const porServico = {}; minhas.forEach((m) => { const s = servico(m.servicoId); const k = s ? s.nome : 'Outro'; porServico[k] = porServico[k] || { n: 0, v: 0 }; porServico[k].n++; porServico[k].v += precoDe(m); });
+      return { b, n: minhas.length, soma, porServico: Object.entries(porServico).sort((x, y) => y[1].v - x[1].v) };
+    }).sort((x, y) => y.soma - x.soma);
+    // repartição: por dia (dia/semana/mês) ou por mês (ano)
+    const grupos = {};
+    feitas.forEach((m) => { const k = f.periodo === 'ano' ? m.data.slice(0, 7) : m.data; grupos[k] = grupos[k] || { n: 0, v: 0 }; grupos[k].n++; grupos[k].v += precoDe(m); });
+    const chavesGrupo = Object.keys(grupos).sort();
+    const rotuloGrupo = (k) => f.periodo === 'ano' ? MESES_L[Number(k.slice(5, 7)) - 1] : `${DIAS_C[dataObj(k).getDay()]}, ${dataBonita(k)}`;
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Faturação</h2><span class="meta">só o que está como Feito</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
+      <div class="segmentos">${seg('dia', 'Dia')}${seg('semana', 'Semana')}${seg('mes', 'Mês')}${seg('ano', 'Ano')}</div>
+      <div class="dia-nav fat-nav">
+        <button class="botao-icone" data-acao="fat-nav" data-n="-1" aria-label="Anterior">${I.seta_e}</button>
+        <div class="data"><button data-acao="fat-hoje"><strong>${esc(f.rotulo)}</strong><span>${f.ref === Dados.hoje() || (f.periodo !== 'dia' && f.ini <= Dados.hoje() && f.fim >= Dados.hoje()) ? 'atual' : 'toca para voltar a hoje'}</span></button></div>
+        <button class="botao-icone" data-acao="fat-nav" data-n="1" aria-label="Seguinte">${I.seta_d}</button>
+      </div>
+      <div class="cartao fat-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${feitas.length} serviço${feitas.length === 1 ? '' : 's'} feito${feitas.length === 1 ? '' : 's'}${feitas.length ? ` · média ${euros(total / feitas.length)}` : ''}</div></div>
+      ${porBarbeiro.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.</div></div>` : porBarbeiro.map(({ b, n, soma, porServico }) => `
+        <div class="cartao fat-barbeiro">
+          <div class="fat-linha"><span class="ponto" style="background:${b.cor}"></span><b class="fat-nome">${esc(b.nome)}</b><span class="fat-valor-b">${euros(soma)}</span></div>
+          <div class="fat-sub">${n} serviço${n === 1 ? '' : 's'}${n ? ` · média ${euros(soma / n)}` : ''}${total ? ` · ${Math.round(soma / total * 100)}% do total` : ''}</div>
+          ${porServico.length ? `<div class="fat-servicos">${porServico.map(([nome, x]) => `<div class="fat-serv"><span>${esc(nome)}</span><span class="fat-n">${x.n}×</span><span class="fat-v">${euros(x.v)}</span></div>`).join('')}</div>` : ''}
+        </div>`).join('')}
+      ${chavesGrupo.length > 1 || (chavesGrupo.length === 1 && f.periodo !== 'dia') ? `<div class="cartao"><h3>${f.periodo === 'ano' ? 'Por mês' : 'Por dia'}</h3><div class="fat-servicos">${chavesGrupo.map((k) => `<div class="fat-serv"><span>${rotuloGrupo(k)}</span><span class="fat-n">${grupos[k].n}×</span><span class="fat-v">${euros(grupos[k].v)}</span></div>`).join('')}</div></div>` : ''}
+    </div>`;
+  }
   function ecraCompras() {
     const porFazer = E().compras.filter((c) => !c.feito), feitas = E().compras.filter((c) => c.feito);
     const item = (c) => `<div class="item"><button class="botao-icone ${c.feito ? 'ativo' : ''}" data-acao="compra-toggle" data-id="${c.id}" aria-label="${c.feito ? 'Marcar por comprar' : 'Marcar comprado'}">${c.feito ? I.check : ''}</button>
@@ -801,7 +857,7 @@
         ${m.serieId ? `<dt>Repete</dt><dd style="font-weight:400">faz parte de uma série de ${E().marcacoes.filter((x) => x.serieId === m.serieId).length}</dd>` : ''}
         ${c && c.notas ? `<dt>Cliente</dt><dd style="font-weight:400">${esc(c.notas)}</dd>` : ''}
       </dl>
-      <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('feito', 'Feito ✓')}${est('faltou', 'Faltou')}</div>
+      <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('faltou', 'Faltou')}${est('feito', 'Feito ✓')}</div>
       <div class="acoes">
         <button class="botao perigo" data-acao="apagar-marcacao" data-id="${m.id}" aria-label="Apagar">${I.lixo}</button>
         ${c ? `<button class="botao" data-acao="abrir-cliente" data-id="${c.id}">Ficha</button>` : ''}
@@ -853,6 +909,9 @@
       case 'nav': ir(el.dataset.pagina); break;
       case 'ir': ir(el.dataset.pagina); break;
       case 'mais': abrirMais(); break;
+      case 'fat-periodo': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).periodo = el.dataset.v; desenhar(); break;
+      case 'fat-nav': moverFat(Number(el.dataset.n)); desenhar(); break;
+      case 'fat-hoje': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).ref = Dados.hoje(); desenhar(); break;
       case 'fechar-folha': if (el.classList.contains('fundo') && ultimoAlvo && ultimoAlvo !== el && folha.contains(ultimoAlvo) && Date.now() - ultimoToque < 1500) break; fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
       case 'hoje': ui.data = Dados.hoje(); ui.jaRolou = false; desenhar(); break;
@@ -871,7 +930,15 @@
       case 'abrir-marcacao': if (ui.arrastouAte && Date.now() - ui.arrastouAte < 700) break; abrirMarcacao(id); break;
       case 'editar-marcacao': formMarcacao({ id }); break;
       case 'apagar-marcacao': apagarMarcacao(id); break;
-      case 'estado': { const m = porId(E().marcacoes, id); if (m) { m.estado = el.dataset.v; Dados.guardar(); abrirMarcacao(id); desenhar(); } break; }
+      case 'estado': {
+        const m = porId(E().marcacoes, id); if (!m) break;
+        m.estado = el.dataset.v;
+        // ao dar como feito fica guardado o preço do momento (a faturação não muda se o preçário mudar depois)
+        if (m.estado === 'feito' && m.preco == null) { const s = servico(m.servicoId); if (s && s.preco != null) m.preco = Number(s.preco); }
+        Dados.guardar();
+        if (m.estado === 'feito') { fecharFolha(); toast(`${nomeCliente(m)}: feito ✓`); } else abrirMarcacao(id);
+        desenhar(); break;
+      }
       case 'abrir-cliente': abrirCliente(id); break;
       case 'novo-cliente': ui.pesquisa = el.dataset.nome || ''; formCliente(null); break;
       case 'editar-cliente': formCliente(cliente(id)); break;
@@ -949,6 +1016,7 @@
       ${op('compras', I.carrinho, 'Compras', '#30b0c7', `<span class="pilula num">${E().compras.filter((c) => !c.feito).length}</span>`)}
       ${op('stock', I.caixa, 'Stock', '#ff9f0a')}
       ${op('falta', I.alerta, 'Em falta', '#ff3b30', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
+      ${op('faturacao', I.euro, 'Faturação', '#34c759')}
       ${op('definicoes', I.def, 'Definições', '#8e8e93')}
     </div>`);
   }
