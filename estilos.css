@@ -276,9 +276,12 @@ html[data-escala="pequena"] .marc .s { display: none; }
 .marc.so-nome, html[data-escala="pequena"] .marc { justify-content: center; padding-top: 0; padding-bottom: 0; }
 .marc.so-nome .n { line-height: 1.05; }
 html[data-escala="pequena"] .marc .n { white-space: nowrap; display: block; line-height: 1; }
+/* caixa baixa (15 min, ou agenda muito encolhida): a letra encolhe para caber, mas o nome aparece sempre */
+.marc.curta .n, html[data-escala="pequena"] .marc .n { font-size: clamp(6px, calc(var(--alt-slot) * var(--slots, 1) - 3px), 13px); line-height: 1; white-space: nowrap; display: block; }
+.marc.curta { padding-top: 0; padding-bottom: 0; }
 html[data-escala="normal"] .marc.so-nome .n { font-size: 14px; }
-/* 15 min com a agenda muito encolhida: não cabe texto, fica só a cor */
-html[data-escala="pequena"] .marc.curta .n { display: none; }
+html[data-escala="media"] .marc.curta .n { font-size: clamp(7px, calc(var(--alt-slot) * var(--slots, 1) - 3px), 13px); }
+html[data-escala="normal"] .marc.curta .n { font-size: clamp(8px, calc(var(--alt-slot) * var(--slots, 1) - 3px), 14px); }
 html[data-escala="pequena"] .horas div { font-size: 10px; }
 .marc.estreita { padding: 2px 4px 2px 7px; }
 .marc.estreita .n { font-size: 12px; }

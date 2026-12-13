@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v58 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v59 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -325,7 +325,7 @@
                 const comServico = !estreita && (m.duracao >= 45 || (m.duracao >= 20 && nomeCliente(m).length <= 14));
                 // marcações sobrepostas ficam lado a lado, cada uma na sua faixa, em vez de uma em cima da outra
                 const lado = estreita ? `left:calc(${(faixa / faixas * 100).toFixed(2)}% + 3px);right:auto;width:calc(${(100 / faixas).toFixed(2)}% - ${faixa === faixas - 1 ? 6 : 4}px);` : '';
-                return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''} ${m.duracao >= 30 ? 'longa' : 'curta'} ${estreita ? 'estreita' : ''} ${comServico ? '' : 'so-nome'}" style="--cor:${b.cor};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px);${lado}" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
+                return `<button class="marc ${m.estado} ${passado && m.estado === 'marcado' ? 'passado' : ''} ${m.duracao >= 30 ? 'longa' : 'curta'} ${estreita ? 'estreita' : ''} ${comServico ? '' : 'so-nome'}" style="--cor:${b.cor};--slots:${m.duracao / 15};top:${posicao(m.inicio)};height:calc(var(--alt-slot) * ${m.duracao / 15} - 2px);${lado}" data-acao="abrir-marcacao" data-id="${m.id}" aria-label="${hm(m.inicio)} ${esc(nomeCliente(m))}">
                   <span class="n">${esc(nomeCliente(m))}</span>
                   ${comServico ? `<span class="s">${esc(nomeServico(m))}${m.nota ? ' · ' + esc(m.nota) : ''}</span>` : ''}
                 </button>`;
@@ -1237,7 +1237,8 @@
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const naAgenda = () => ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !$('#dialogo').classList.contains('aberto');
   document.addEventListener('touchstart', (ev) => {
-    if (!naAgenda() || modoScrub) return;
+    if (!naAgenda()) return;
+    // a pinça (escala) funciona também no modo scroll; o deslize de dia só fora dele
     if (ev.touches.length === 2) {
       if (arr) { clearTimeout(arr.timer); if (arr.ativo) cancelarArrasto(); else arr = null; }
       scrub = null;
@@ -1247,6 +1248,7 @@
       pinca = { d0: dist(ev.touches), feito: false, escala0: escala, scroll0: ecra.scrollTop, meioY, grelhaTopo: grelha ? grelha.getBoundingClientRect().top - re.top + ecra.scrollTop : 0, ecraTopo: re.top };
       deslize = null; return;
     }
+    if (modoScrub) return;
     if (ev.touches.length === 1 && !ev.target.closest('select, input, button.voltar-hoje, .dia-nav .data')) deslize = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   document.addEventListener('touchmove', (ev) => {
@@ -1256,7 +1258,7 @@
     const r = dist(ev.touches) / pinca.d0;
     if (ui.vista === 'dia') {
       // chegou ao mínimo e continua a fechar os dedos (ou já estava no mínimo): abre o mês
-      if (r < (ESCALA_MIN / pinca.escala0) * 0.72) { pinca.feito = true; ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; return; }
+      if (r < (ESCALA_MIN / pinca.escala0) * 0.72) { pinca.feito = true; if (modoScrub) sairModoScrub(); ui.vista = 'mes'; desenhar(); ecra.scrollTop = 0; return; }
       const antes = escala; aplicarEscala(pinca.escala0 * r);
       if (escala !== antes) {
         // manter a hora que está entre os dedos no mesmo sítio do ecrã
