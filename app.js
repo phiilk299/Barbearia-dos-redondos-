@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v61 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v62 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -516,7 +516,11 @@
   }
   function ecraFaturacao() {
     const f = periodoFat();
-    const feitas = E().marcacoes.filter((m) => m.estado === 'feito' && m.data >= f.ini && m.data <= f.fim);
+    // Conta-se o que já aconteceu: todas as marcações até agora, menos as faltas. Não é preciso
+    // ninguém carregar em "Feito"; "Feito" só serve para contar antes da hora (ou guardar o preço).
+    const hoje = Dados.hoje(), agora = agoraMin();
+    const contaFat = (m) => m.estado !== 'faltou' && m.data >= f.ini && m.data <= f.fim && (m.estado === 'feito' || m.data < hoje || (m.data === hoje && m.inicio <= agora));
+    const feitas = E().marcacoes.filter(contaFat);
     const total = feitas.reduce((s, m) => s + precoDe(m), 0);
     const seg = (v, t) => `<button class="botao pequeno ${f.periodo === v ? 'sel' : ''}" data-acao="fat-periodo" data-v="${v}">${t}</button>`;
     const porBarbeiro = barbeirosAtivos().map((b) => {
@@ -531,14 +535,14 @@
     const chavesGrupo = Object.keys(grupos).sort();
     const rotuloGrupo = (k) => f.periodo === 'ano' ? MESES_L[Number(k.slice(5, 7)) - 1] : `${DIAS_C[dataObj(k).getDay()]}, ${dataBonita(k)}`;
     return `<div class="pagina">
-      <div class="cabeca"><h2>Faturação</h2><span class="meta">só o que está como Feito</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
+      <div class="cabeca"><h2>Faturação</h2><span class="meta">até agora, sem as faltas</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="segmentos">${seg('dia', 'Dia')}${seg('semana', 'Semana')}${seg('mes', 'Mês')}${seg('ano', 'Ano')}</div>
       <div class="dia-nav fat-nav">
         <button class="botao-icone" data-acao="fat-nav" data-n="-1" aria-label="Anterior">${I.seta_e}</button>
         <div class="data"><button data-acao="fat-hoje"><strong>${esc(f.rotulo)}</strong><span>${f.ateHoje ? `até hoje, ${dataBonita(Dados.hoje())}` : f.ref === Dados.hoje() ? 'hoje' : 'toca para voltar a hoje'}</span></button></div>
         <button class="botao-icone" data-acao="fat-nav" data-n="1" aria-label="Seguinte">${I.seta_d}</button>
       </div>
-      <div class="cartao fat-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${feitas.length} serviço${feitas.length === 1 ? '' : 's'} feito${feitas.length === 1 ? '' : 's'}${feitas.length ? ` · média ${euros(total / feitas.length)}` : ''}</div></div>
+      <div class="cartao fat-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${feitas.length} serviço${feitas.length === 1 ? '' : 's'}${feitas.length ? ` · média ${euros(total / feitas.length)}` : ''}</div></div>
       ${porBarbeiro.length === 0 ? `<div class="vazio">${I.clientes}<div>Ainda não há barbeiros.</div></div>` : porBarbeiro.map(({ b, n, soma, porServico }) => `
         <div class="cartao fat-barbeiro">
           <div class="fat-linha"><span class="ponto" style="background:${b.cor}"></span><b class="fat-nome">${esc(b.nome)}</b><span class="fat-valor-b">${euros(soma)}</span></div>
