@@ -162,7 +162,7 @@ const Dados = (() => {
   // marcações e stock começam vazios, para não criar confusão com nomes inventados.
   function inicial() {
     const ex = exemplo();
-    return { ...ex, barbeiros: [], clientes: [], marcacoes: [], stock: [], compras: [], faltas: [] };
+    return { ...ex, barbeiros: [], clientes: [], marcacoes: [], stock: [], compras: [], faltas: [], despesas: [] };
   }
   // Limpa, uma vez só, os exemplos que ficaram de versões anteriores (também no servidor,
   // porque o resultado é guardado e enviado). Só mexe no que é reconhecidamente inventado.

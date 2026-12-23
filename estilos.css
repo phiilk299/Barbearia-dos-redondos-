@@ -385,6 +385,13 @@ html[data-escala="pequena"] .horas div { font-size: 10px; }
 /* ---- faturação ---- */
 .segmentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 6px; }
 .segmentos .botao { padding: 0 6px; }
+.desp-form { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: center; margin-bottom: 12px; }
+.desp-form input { min-width: 0; background: var(--vidro-2); border: 1px solid var(--borda); border-radius: 23px; min-height: 46px; padding: 8px 14px; outline: none; -webkit-appearance: none; appearance: none; }
+.desp-form input::placeholder { color: var(--texto-3); }
+.desp-form .botao { min-width: 46px; padding: 0 12px; }
+.desp-total { padding: 16px 18px; }
+.desp-total .fat-valor { font-size: 30px; }
+.lista .item .desp-valor { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; }
 .fat-nav { padding: 6px 0 12px; position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fat-nav .data strong { font-size: 19px; }
 .fat-total { text-align: center; padding: 22px 18px; }

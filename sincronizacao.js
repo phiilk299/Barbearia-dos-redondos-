@@ -14,7 +14,7 @@
 const Sinc = (() => {
   const cfg = window.CONFIG_SUPABASE || {};
   const ativo = !!(cfg.url && cfg.chave && window.supabase);
-  const COLECOES = ['barbeiros', 'clientes', 'servicos', 'marcacoes', 'stock', 'compras', 'faltas'];
+  const COLECOES = ['barbeiros', 'clientes', 'servicos', 'marcacoes', 'stock', 'compras', 'faltas', 'despesas'];
   const COM_ORDEM = ['barbeiros', 'servicos'];      // a ordem destas listas importa
   const LOCAIS = ['euSou', 'luzes'];                 // definições que ficam só neste telemóvel
   const PENDENTES = 'barbearia.pendentes.v1';      // fila de envio (uma por espaço: "chave" ou "chave.<espaco>")

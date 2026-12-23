@@ -66,6 +66,7 @@
     euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A7 7 0 0 0 6.3 9M17 17.5A7 7 0 0 1 6.3 15"/><path d="M3 10.5h10M3 13.5h10"/></svg>',
     def: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     tesoura: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+    recibo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
     lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
   };
@@ -143,7 +144,7 @@
   const ecra = $('#ecra');
   function desenhar() {
     if (arr && arr.ativo) { clearTimeout(arr.timer); arr = null; }
-    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, faturacao: ecraFaturacao, definicoes: ecraDefinicoes, entrar: ecraEntrar };
+    const paginas = { agenda: ecraAgenda, clientes: ecraClientes, servicos: ecraServicos, compras: ecraCompras, stock: ecraStock, falta: ecraFalta, faturacao: ecraFaturacao, despesas: ecraDespesas, definicoes: ecraDefinicoes, entrar: ecraEntrar };
     ecra.innerHTML = (paginas[ui.pagina] || ecraAgenda)();
     const falta = contarEmFalta();
     const badge = $('.topo .logo .badge');
@@ -158,7 +159,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v62 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v63 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -187,7 +188,7 @@
     document.documentElement.dataset.luzForca = l.forca || 'fracas';
     document.documentElement.dataset.luzCor = l.cor || 'vermelho-azul';
   }
-  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', faturacao: 'Faturação', definicoes: 'Definições', entrar: 'Entrar' }[ui.pagina] || '');
+  const tituloPagina = () => ({ clientes: 'Clientes', servicos: 'Serviços', compras: 'Compras', stock: 'Stock', falta: 'Em falta', faturacao: 'Faturação', despesas: 'Despesas mensais', definicoes: 'Definições', entrar: 'Entrar' }[ui.pagina] || '');
   function ecraEntrar() {
     return `<div class="pagina" style="padding-top:40px">
       <div class="cartao" style="max-width:420px;margin:0 auto">
@@ -487,6 +488,63 @@
     const s = servico(id); if (!s) return;
     if (!await confirmar(`Apagar “${s.nome}”?`, 'As marcações antigas mantêm-se.', 'Apagar', true)) return;
     E().servicos = E().servicos.filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar();
+  }
+
+  // --- Despesas mensais: bloco de notas de despesas, uma por item, por mês. Não entra na faturação.
+  const despesas = () => E().despesas || (E().despesas = []);
+  const mesDesp = () => ui.mesDesp || (ui.mesDesp = Dados.hoje().slice(0, 7));
+  const rotuloMes = (m) => `${MESES_L[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+  const somaMes = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+  const mesDe = (n) => `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
+  const numeroPt = (v) => { const n = parseFloat(String(v).replace(/\s|€/g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+  function ecraDespesas() {
+    const mes = mesDesp(), atual = Dados.hoje().slice(0, 7);
+    const lista = despesas().filter((d) => (d.data || '').slice(0, 7) === mes).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+    const total = lista.reduce((s, d) => s + (Number(d.valor) || 0), 0);
+    const porMes = {}; despesas().forEach((d) => { const k = (d.data || '').slice(0, 7); if (k && k !== mes) porMes[k] = (porMes[k] || 0) + (Number(d.valor) || 0); });
+    const outros = Object.keys(porMes).sort().reverse().slice(0, 6);
+    return `<div class="pagina">
+      <div class="cabeca"><h2>Despesas</h2><span class="meta">só apontamentos</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
+      <div class="dia-nav fat-nav">
+        <button class="botao-icone" data-acao="desp-nav" data-n="-1" aria-label="Mês anterior">${I.seta_e}</button>
+        <div class="data"><button data-acao="desp-hoje"><strong>${rotuloMes(mes)}</strong><span>${mes === atual ? 'este mês' : 'toca para voltar a este mês'}</span></button></div>
+        <button class="botao-icone" data-acao="desp-nav" data-n="1" aria-label="Mês seguinte">${I.seta_d}</button>
+      </div>
+      <form id="f-despesa" class="desp-form">
+        <input id="desp-nome" placeholder="Despesa (ex.: renda, luz, produtos)" autocomplete="off" required>
+        <input id="desp-valor" placeholder="€" inputmode="decimal" autocomplete="off" required>
+        <button class="botao pequeno primario" type="submit" aria-label="Adicionar">${I.mais_}</button>
+      </form>
+      <div class="cartao fat-total desp-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${lista.length} despesa${lista.length === 1 ? '' : 's'} em ${rotuloMes(mes).toLowerCase()}</div></div>
+      <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.recibo}<div>Sem despesas neste mês. Aponta em cima.</div></div>` : lista.map((d) => `
+        <button class="item" data-acao="editar-despesa" data-id="${d.id}">
+          <div class="corpo"><div class="nome">${esc(d.nome)}</div><div class="det">${d.data ? dataBonita(d.data) : ''}${d.nota ? ` · ${esc(d.nota)}` : ''}</div></div>
+          <div class="desp-valor">${euros(d.valor)}</div>
+        </button>`).join('')}</div>
+      ${outros.length ? `<div class="sec-titulo">Outros meses</div><div class="lista">${outros.map((k) => `<button class="item" data-acao="desp-mes" data-mes="${k}"><div class="corpo"><div class="nome">${rotuloMes(k)}</div></div><div class="desp-valor">${euros(porMes[k])}</div></button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  function formDespesa(d) {
+    const novo = !d; d = d || { nome: '', valor: '', data: Dados.hoje(), nota: '' };
+    abrirFolha(novo ? 'Nova despesa' : 'Editar despesa', `
+      <form id="f-desp">
+        <div class="campo"><label for="de-nome">Despesa</label><input id="de-nome" required value="${esc(d.nome)}" autocomplete="off"></div>
+        <div class="linha-campos">
+          <div class="campo"><label for="de-valor">Valor (€)</label><input id="de-valor" required inputmode="decimal" value="${d.valor === '' ? '' : String(d.valor).replace('.', ',')}" autocomplete="off"></div>
+          <div class="campo"><label for="de-data">Data</label><input id="de-data" type="date" required value="${esc(d.data || '')}"></div>
+        </div>
+        <div class="campo"><label for="de-nota">Nota</label><input id="de-nota" value="${esc(d.nota || '')}" placeholder="opcional" autocomplete="off"></div>
+        <div class="acoes">${novo ? '' : `<button type="button" class="botao perigo" data-acao="apagar-despesa" data-id="${d.id}" aria-label="Apagar">${I.lixo}</button>`}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
+      </form>`, (f) => {
+      $('#f-desp', f).onsubmit = (ev) => {
+        ev.preventDefault();
+        const valor = numeroPt($('#de-valor').value); const nome = $('#de-nome').value.trim(); const data = $('#de-data').value;
+        if (!nome || !Number.isFinite(valor) || !data) { toast('Preenche a despesa, o valor e a data'); return; }
+        const dados = { nome, valor, data, nota: $('#de-nota').value.trim() };
+        if (novo) despesas().unshift({ id: Dados.id(), ...dados, criadoEm: new Date().toISOString() }); else Object.assign(porId(despesas(), d.id), dados);
+        ui.mesDesp = data.slice(0, 7); Dados.guardar(); fecharFolha(); desenhar();
+      };
+    });
   }
 
   // --- Compras ---------------------------------------------------------------
@@ -963,6 +1021,11 @@
       case 'mais': abrirMais(); break;
       case 'fat-periodo': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).periodo = el.dataset.v; desenhar(); break;
       case 'fat-nav': moverFat(Number(el.dataset.n)); desenhar(); break;
+      case 'desp-nav': ui.mesDesp = mesDe(somaMes(mesDesp()) + Number(el.dataset.n)); desenhar(); break;
+      case 'desp-hoje': ui.mesDesp = Dados.hoje().slice(0, 7); desenhar(); break;
+      case 'desp-mes': ui.mesDesp = el.dataset.mes; desenhar(); ecra.scrollTop = 0; break;
+      case 'editar-despesa': formDespesa(porId(despesas(), id)); break;
+      case 'apagar-despesa': { const d = porId(despesas(), id); if (!d) break; if (!await confirmar('Apagar despesa?', `${d.nome} · ${euros(d.valor)}`, 'Apagar', true)) break; E().despesas = despesas().filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar(); break; }
       case 'fat-hoje': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).ref = Dados.hoje(); desenhar(); break;
       case 'fechar-folha': if (el.classList.contains('fundo') && ultimoAlvo && ultimoAlvo !== el && folha.contains(ultimoAlvo) && Date.now() - ultimoToque < 1500) break; fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
@@ -1047,6 +1110,15 @@
       const [nome, ...resto] = v.split(','); E().compras.unshift({ id: Dados.id(), nome: nome.trim(), nota: resto.join(',').trim(), feito: false, criadoEm: Dados.hoje() });
       Dados.guardar(); desenhar();
     }
+    if (ev.target.id === 'f-despesa') {
+      ev.preventDefault(); const nome = $('#desp-nome').value.trim(); const valor = numeroPt($('#desp-valor').value);
+      if (!nome) { $('#desp-nome').focus(); return; }
+      if (!Number.isFinite(valor)) { toast('Escreve o valor em euros'); $('#desp-valor').focus(); return; }
+      // a data: hoje se for o mês em curso, senão o dia 1 do mês que está à vista
+      const mes = mesDesp(); const data = mes === Dados.hoje().slice(0, 7) ? Dados.hoje() : `${mes}-01`;
+      despesas().unshift({ id: Dados.id(), nome, valor, data, nota: '', criadoEm: new Date().toISOString() });
+      Dados.guardar(); desenhar(); const n = $('#desp-nome'); if (n) n.focus();
+    }
     if (ev.target.id === 'f-falta') {
       ev.preventDefault(); const v = $('#falta-nome').value.trim(); if (!v) return;
       const [nome, ...resto] = v.split(','); E().faltas.unshift({ id: Dados.id(), nome: nome.trim(), nota: resto.join(',').trim(), criadoEm: Dados.hoje() });
@@ -1069,6 +1141,7 @@
       ${op('stock', I.caixa, 'Stock', '#ff9f0a')}
       ${op('falta', I.alerta, 'Em falta', '#ff3b30', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
       ${op('faturacao', I.euro, 'Faturação', '#34c759')}
+      ${op('despesas', I.recibo, 'Despesas mensais', '#a2845e')}
       ${op('definicoes', I.def, 'Definições', '#8e8e93')}
     </div>`);
   }
