@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v60 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v61 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -502,7 +502,10 @@
     }
     else if (f.periodo === 'ano') { ini = `${d.getFullYear()}-01-01`; fim = `${d.getFullYear()}-12-31`; rotulo = String(d.getFullYear()); }
     else { ini = Dados.dataISO(new Date(d.getFullYear(), d.getMonth(), 1)); fim = Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + 1, 0)); rotulo = `${MESES_L[d.getMonth()]} ${d.getFullYear()}`; }
-    return { ...f, ini, fim, rotulo };
+    // conta-se só até ao dia de hoje: a semana, o mês ou o ano em curso param no dia em que se consulta
+    const hoje = Dados.hoje(); const ateHoje = f.periodo !== 'dia' && ini <= hoje && fim > hoje;
+    if (ateHoje) fim = hoje;
+    return { ...f, ini, fim, rotulo, ateHoje };
   }
   function moverFat(n) {
     const f = ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() }); const d = dataObj(f.ref);
@@ -532,7 +535,7 @@
       <div class="segmentos">${seg('dia', 'Dia')}${seg('semana', 'Semana')}${seg('mes', 'Mês')}${seg('ano', 'Ano')}</div>
       <div class="dia-nav fat-nav">
         <button class="botao-icone" data-acao="fat-nav" data-n="-1" aria-label="Anterior">${I.seta_e}</button>
-        <div class="data"><button data-acao="fat-hoje"><strong>${esc(f.rotulo)}</strong><span>${f.ref === Dados.hoje() || (f.periodo !== 'dia' && f.ini <= Dados.hoje() && f.fim >= Dados.hoje()) ? 'atual' : 'toca para voltar a hoje'}</span></button></div>
+        <div class="data"><button data-acao="fat-hoje"><strong>${esc(f.rotulo)}</strong><span>${f.ateHoje ? `até hoje, ${dataBonita(Dados.hoje())}` : f.ref === Dados.hoje() ? 'hoje' : 'toca para voltar a hoje'}</span></button></div>
         <button class="botao-icone" data-acao="fat-nav" data-n="1" aria-label="Seguinte">${I.seta_d}</button>
       </div>
       <div class="cartao fat-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${feitas.length} serviço${feitas.length === 1 ? '' : 's'} feito${feitas.length === 1 ? '' : 's'}${feitas.length ? ` · média ${euros(total / feitas.length)}` : ''}</div></div>
@@ -888,7 +891,9 @@
   function abrirMarcacao(id) {
     const m = porId(E().marcacoes, id); if (!m) return;
     const b = barbeiro(m.barbeiroId) || {}, s = servico(m.servicoId) || {}, c = cliente(m.clienteId);
-    const est = (v, t) => `<button class="botao ${m.estado === v ? 'sel' : ''}" data-acao="estado" data-id="${m.id}" data-v="${v}">${t}</button>`;
+    // "chegou" já não se usa; uma marcação antiga nesse estado mostra-se como Marcado
+    const estadoAtual = m.estado === 'chegou' ? 'marcado' : m.estado;
+    const est = (v, t) => `<button class="botao ${estadoAtual === v ? 'sel' : ''}" data-acao="estado" data-id="${m.id}" data-v="${v}">${t}</button>`;
     abrirFolha(nomeCliente(m), `
       <dl class="detalhe-grelha">
         <dt>Quando</dt><dd>${diaSemana(m.data)}, ${dataBonita(m.data)} às ${hm(m.inicio)} (${m.duracao} min)</dd>
@@ -899,7 +904,7 @@
         ${m.serieId ? `<dt>Repete</dt><dd style="font-weight:400">faz parte de uma série de ${E().marcacoes.filter((x) => x.serieId === m.serieId).length}</dd>` : ''}
         ${c && c.notas ? `<dt>Cliente</dt><dd style="font-weight:400">${esc(c.notas)}</dd>` : ''}
       </dl>
-      <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('faltou', 'Faltou')}${est('feito', 'Feito ✓')}</div>
+      <div class="estado-botoes">${est('marcado', 'Marcado')}${est('faltou', 'Faltou')}${est('feito', 'Feito ✓')}</div>
       <div class="acoes">
         <button class="botao perigo" data-acao="apagar-marcacao" data-id="${m.id}" aria-label="Apagar">${I.lixo}</button>
         ${c && c.telefone ? `<a class="botao sms" href="${esc(ligacaoSms(c.telefone, textoSms(m)))}" aria-label="Enviar mensagem ao cliente">SMS</a>` : ''}
