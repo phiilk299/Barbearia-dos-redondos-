@@ -160,7 +160,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v65 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v66 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -842,14 +842,13 @@
       && o.inicio < m.inicio + m.duracao && m.inicio < o.inicio + o.duracao);
   }
   const fimDoMesSeguinte = (iso) => { const d = dataObj(iso); return Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + 2, 0)); };
-  // Duração como lista (sem teclado): os tempos dos serviços como base, mais 1 h a 2 h 30 de 15 em 15.
+  // Duração como lista (sem teclado): os tempos dos serviços como base, mais 1 h, 1 h 15 e 1 h 30.
   const duracaoBonita = (d) => d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} h` : `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}`;
   function opcoesDuracao(atual) {
     const base = new Set(E().servicos.filter((x) => x.ativo !== false).map((x) => Number(x.duracao)).filter((d) => d > 0));
-    [60, 75, 90, 105, 120, 135, 150].forEach((d) => base.add(d));
+    [60, 75, 90].forEach((d) => base.add(d));
     if (atual > 0) base.add(Number(atual));
-    const nomes = {}; E().servicos.forEach((x) => { if (x.ativo !== false) (nomes[x.duracao] = nomes[x.duracao] || []).push(x.nome); });
-    return [...base].sort((a, b) => a - b).map((d) => `<option value="${d}" ${d === Number(atual) ? 'selected' : ''}>${duracaoBonita(d)}${nomes[d] ? ` · ${esc(nomes[d].length > 2 ? nomes[d].slice(0, 2).join(', ') + '…' : nomes[d].join(', '))}` : ''}</option>`).join('');
+    return [...base].sort((a, b) => a - b).map((d) => `<option value="${d}" ${d === Number(atual) ? 'selected' : ''}>${duracaoBonita(d)}</option>`).join('');
   }
   function formMarcacao(pre = {}) {
     const d = E().definicoes;
