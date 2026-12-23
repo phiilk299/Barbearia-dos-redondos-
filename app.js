@@ -158,7 +158,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v59 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v60 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -647,6 +647,11 @@
         </div>
         <div class="campo"><label>Dias abertos</label><div class="dias">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button class="${d.diasFechados.includes(i) ? '' : 'aberto'}" data-acao="dia-toggle" data-i="${i}">${DIAS_C[i]}</button>`).join('')}</div></div>
       </div>
+      <div class="cartao"><h3>Mensagem ao cliente</h3>
+        <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">O botão <b>SMS</b> numa marcação abre as Mensagens com o número do cliente e este texto já escrito. Podes usar: <code>{nome}</code> <code>{data}</code> <code>{hora}</code> <code>{barbeiro}</code> <code>{servico}</code> <code>{barbearia}</code>.</div>
+        <div class="campo"><label for="d-sms">Texto</label><textarea id="d-sms" data-def="sms" rows="4" placeholder="${esc(SMS_POR_OMISSAO)}">${esc(d.sms || '')}</textarea></div>
+        <div class="ajuda" style="font-size:12px;color:var(--texto-3);margin-top:6px">Vazio = o texto de exemplo acima.</div>
+      </div>
       ${Sinc.ativo ? `<div class="cartao"><h3>Agenda partilhada</h3>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="ponto" style="background:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'var(--texto-3)'};color:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'transparent'}"></span><span style="font-size:14px">${{ 'ao-vivo': 'Ao vivo', 'a-enviar': 'A enviar…', 'sem-rede': 'Sem rede: guarda aqui e envia depois', desligado: 'Desligada' }[Sinc.estado] || Sinc.estado}</span></div>
         <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Entrou como <b>${esc(Sinc.emailSessao())}</b>${Sinc.espacos.length > 1 ? `, com acesso a ${Sinc.espacos.length} agendas. Agenda em uso: <b>${esc(E().definicoes.nome)}</b>. Para mudar, toca no logótipo.` : '. Todos os telemóveis com esta conta veem e mudam a mesma agenda.'}</div>
@@ -865,6 +870,21 @@
     }
     return Math.min(t, d.fecho - passo);
   }
+  // Mensagem ao cliente: texto modelo (editável nas Definições) com campos preenchidos pela marcação,
+  // aberto nas Mensagens do telemóvel já com o número e o texto.
+  const SMS_POR_OMISSAO = 'Olá {nome}! Lembramos a sua marcação na {barbearia}: {data} às {hora}, com {barbeiro}. Se não puder vir, avise por favor. Obrigado!';
+  function textoSms(m) {
+    const b = barbeiro(m.barbeiroId) || {}, s = servico(m.servicoId) || {};
+    const modelo = (E().definicoes.sms || '').trim() || SMS_POR_OMISSAO;
+    const campos = { nome: nomeCliente(m), data: `${diaSemana(m.data)}, ${dataBonita(m.data)}`, hora: hm(m.inicio), barbeiro: b.nome || '', servico: s.nome || '', barbearia: E().definicoes.nome || '' };
+    return modelo.replace(/\{(\w+)\}/g, (t, k) => (k in campos ? campos[k] : t));
+  }
+  function ligacaoSms(numero, texto) {
+    const n = String(numero || '').replace(/[^\d+]/g, '');
+    // o iPhone quer "&body=", o Android "?body="
+    const sep = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
+    return `sms:${n}${sep}body=${encodeURIComponent(texto)}`;
+  }
   function abrirMarcacao(id) {
     const m = porId(E().marcacoes, id); if (!m) return;
     const b = barbeiro(m.barbeiroId) || {}, s = servico(m.servicoId) || {}, c = cliente(m.clienteId);
@@ -882,6 +902,7 @@
       <div class="estado-botoes">${est('marcado', 'Marcado')}${est('chegou', 'Chegou')}${est('faltou', 'Faltou')}${est('feito', 'Feito ✓')}</div>
       <div class="acoes">
         <button class="botao perigo" data-acao="apagar-marcacao" data-id="${m.id}" aria-label="Apagar">${I.lixo}</button>
+        ${c && c.telefone ? `<a class="botao sms" href="${esc(ligacaoSms(c.telefone, textoSms(m)))}" aria-label="Enviar mensagem ao cliente">SMS</a>` : ''}
         ${c ? `<button class="botao" data-acao="abrir-cliente" data-id="${c.id}">Ficha</button>` : ''}
         <button class="botao primario" data-acao="editar-marcacao" data-id="${m.id}">Editar</button>
       </div>`);
