@@ -152,6 +152,7 @@
     badge.textContent = falta; badge.classList.toggle('oculto', falta === 0);
     desenharTopo();
     $('#fab').classList.toggle('oculto', ui.pagina !== 'agenda' && ui.pagina !== 'clientes');
+    atualizarFabLembretes();
     if (ui.pagina === 'entrar') { const i = $('#e-email'); if (i && !i.value) setTimeout(() => i.focus(), 100); }
     if (ui.pagina === 'agenda') { medirNav(); rolarParaAgora(); }
     if (modoScrub) { if (ui.pagina === 'agenda' && ui.vista === 'dia') { const d = $('.dia-nav .data'); if (d) d.classList.add('a-esfregar'); } else sairModoScrub(); }
@@ -160,7 +161,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v66 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v67 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -511,27 +512,59 @@
     for (let i = 0; i < 240; i++) { const occ = mesmoDiaNoMes(l.data, i); if (!d.lembreteVisto || occ > d.lembreteVisto) return occ; }
     return null;
   }
-  function lembretesDevidos(hoje = Dados.hoje()) {
+  // ativos: à porta ou atrasados e ainda não dados como feitos (é o que o botão em baixo mostra);
+  // devidos: os ativos que não foram adiados com "Amanhã" (é o que o aviso automático mostra)
+  function lembretesAtivos(hoje = Dados.hoje()) {
     return despesas().map((d) => {
       const occ = ocorrenciaLembrete(d); if (!occ) return null;
       const antes = Number(d.lembrete.antes) || 0;
       if (diasEntre(hoje, occ) > antes) return null;                 // ainda é cedo
-      if (d.lembreteAdiado && d.lembreteAdiado > hoje) return null;  // "lembrar amanhã"
       return { d, occ, dias: diasEntre(hoje, occ) };
     }).filter(Boolean).sort((a, b) => a.dias - b.dias);
   }
+  const lembretesDevidos = (hoje = Dados.hoje()) => lembretesAtivos(hoje).filter((x) => !(x.d.lembreteAdiado && x.d.lembreteAdiado > hoje));
+  function atualizarFabLembretes() {
+    const b = $('#fab-lembretes'); if (!b) return;
+    const ativos = ui.pagina === 'agenda' ? lembretesAtivos() : [];
+    b.classList.toggle('oculto', ativos.length === 0);
+    if (!ativos.length) return;
+    b.classList.toggle('atrasado', ativos.some((x) => x.dias < 0));
+    b.innerHTML = `${I.sino}<span>${ativos.length}</span>`;
+    b.setAttribute('aria-label', `${ativos.length} lembrete${ativos.length === 1 ? '' : 's'} por fazer`);
+  }
   const quandoLembrete = (x) => x.dias === 0 ? 'é hoje' : x.dias === 1 ? 'é amanhã' : x.dias > 1 ? `daqui a ${x.dias} dias, ${dataBonita(x.occ)}` : x.dias === -1 ? 'era ontem' : `era há ${-x.dias} dias, ${dataBonita(x.occ)}`;
+  // diálogo com conteúdo livre: resolve com o data-v do botão tocado (ou null se tocar fora)
+  const dialogoLivre = (html) => new Promise((resolve) => {
+    dialogoEl.innerHTML = `<div class="caixa" role="alertdialog">${html}</div>`; dialogoEl.classList.add('aberto');
+    dialogoEl.onclick = (ev) => { const b = ev.target.closest('button[data-v]'); if (!b && ev.target !== dialogoEl) return; dialogoEl.classList.remove('aberto'); dialogoEl.innerHTML = ''; resolve(b ? b.dataset.v : null); };
+  });
   async function verLembretes(forcar) {
-    const hoje = Dados.hoje(); const devidos = lembretesDevidos(hoje);
-    if (!devidos.length || dialogoEl.classList.contains('aberto')) return;
-    let visto = {}; try { visto = JSON.parse(localStorage.getItem(LEMB_LOCAL)) || {}; } catch (e) { /* ignora */ }
-    if (!forcar && visto.dia === hoje && devidos.every((x) => (visto.ids || []).includes(x.d.id))) return;
-    try { localStorage.setItem(LEMB_LOCAL, JSON.stringify({ dia: hoje, ids: devidos.map((x) => x.d.id) })); } catch (e) { /* ignora */ }
-    const html = `<div class="lembretes">${devidos.map((x) => `<div class="lembrete ${x.dias < 0 ? 'passou' : x.dias === 0 ? 'hoje' : ''}"><span class="sino">${I.sino}</span><div><b>${esc(x.d.nome)}</b> · ${euros(x.d.valor)}<div class="det">${quandoLembrete(x)}${x.d.lembrete.mensal ? ' · todos os meses' : ''}</div></div></div>`).join('')}</div>`;
-    const r = await dialogo({ titulo: devidos.length === 1 ? 'Lembrete' : `${devidos.length} lembretes`, html, botoes: [{ texto: 'Amanhã', valor: 'amanha' }, { texto: 'Ver', valor: 'ver' }, { texto: 'Já vi ✓', valor: 'ok', classe: 'primario' }] });
-    if (r === 'ok') { devidos.forEach((x) => { x.d.lembreteVisto = x.occ; delete x.d.lembreteAdiado; }); Dados.guardar(); if (ui.pagina === 'despesas') desenhar(); }
-    else if (r === 'amanha') { const amanha = Dados.somaDias(hoje, 1); devidos.forEach((x) => { x.d.lembreteAdiado = amanha; }); Dados.guardar(); }
-    else if (r === 'ver') { fecharFolha(); ir('despesas'); }
+    const hoje = Dados.hoje();
+    let lista = forcar ? lembretesAtivos(hoje) : lembretesDevidos(hoje);
+    if (!lista.length || dialogoEl.classList.contains('aberto')) return;
+    if (!forcar) {
+      let visto = {}; try { visto = JSON.parse(localStorage.getItem(LEMB_LOCAL)) || {}; } catch (e) { /* ignora */ }
+      if (visto.dia === hoje && lista.every((x) => (visto.ids || []).includes(x.d.id))) return;
+      try { localStorage.setItem(LEMB_LOCAL, JSON.stringify({ dia: hoje, ids: lista.map((x) => x.d.id) })); } catch (e) { /* ignora */ }
+    }
+    while (lista.length) {
+      const html = `<h3>${lista.length === 1 ? 'Lembrete' : `${lista.length} lembretes`}</h3>
+        <div class="lembretes">${lista.map((x) => `<div class="lembrete ${x.dias < 0 ? 'passou' : x.dias === 0 ? 'hoje' : ''}"><span class="sino">${I.sino}</span><div><b>${esc(x.d.nome)}</b>${temValor(x.d) ? ` · ${euros(x.d.valor)}` : ''}<div class="det">${quandoLembrete(x)}${x.d.lembrete.mensal ? ' · todos os meses' : ''}</div></div><button class="botao pequeno" data-v="feito:${x.d.id}">Feito ✓</button></div>`).join('')}</div>
+        <p class="ajuda" style="font-size:12px;color:var(--texto-3);margin:0 0 12px">Fica no botão em baixo à esquerda até dares como feito.</p>
+        <div class="acoes"><button class="botao" data-v="amanha">Amanhã</button><button class="botao" data-v="ver">Ver</button><button class="botao primario" data-v="fechar">Fechar</button></div>`;
+      const r = await dialogoLivre(html);
+      if (r && r.startsWith('feito:')) {
+        const x = lista.find((y) => y.d.id === r.slice(6)); if (!x) break;
+        // pergunta outra vez, para não dar como feito sem querer
+        const ok = await confirmar('Dar como feito?', `${x.d.nome}${temValor(x.d) ? ` · ${euros(x.d.valor)}` : ''} · ${quandoLembrete(x)}${x.d.lembrete.mensal ? '. Volta a lembrar no mês seguinte.' : ''}`, 'Feito ✓');
+        if (ok) { x.d.lembreteVisto = x.occ; delete x.d.lembreteAdiado; Dados.guardar(); toast(`${x.d.nome}: feito`); if (ui.pagina === 'despesas') desenhar(); }
+        lista = (forcar ? lembretesAtivos(hoje) : lembretesDevidos(hoje)); continue;   // volta a abrir com o que resta
+      }
+      if (r === 'amanha') { const amanha = Dados.somaDias(hoje, 1); lista.forEach((x) => { x.d.lembreteAdiado = amanha; }); Dados.guardar(); }
+      else if (r === 'ver') { fecharFolha(); ir('despesas'); }
+      break;
+    }
+    atualizarFabLembretes();
   }
   const textoLembrete = (d) => { const l = d.lembrete; if (!l || !l.data) return ''; const occ = ocorrenciaLembrete(d); const antes = Number(l.antes) || 0; return `${I.sino} ${occ ? `dia ${dataBonita(occ)}` : 'já visto'}${antes ? ` · avisa ${antes} dia${antes === 1 ? '' : 's'} antes` : ''}${l.mensal ? ' · todos os meses' : ''}`; };
   // cada apontamento pertence a um mês; a data e o valor são opcionais (é um bloco de notas)
@@ -544,7 +577,7 @@
     const total = comValor.reduce((s, d) => s + Number(d.valor), 0);
     const porMes = {}; despesas().forEach((d) => { const k = mesDaDespesa(d); if (k && k !== mes) porMes[k] = (porMes[k] || 0) + (temValor(d) ? Number(d.valor) : 0); });
     const outros = Object.keys(porMes).sort().reverse().slice(0, 6);
-    const devidosIds = new Set(lembretesDevidos().map((x) => x.d.id));
+    const devidosIds = new Set(lembretesAtivos().map((x) => x.d.id));
     return `<div class="pagina">
       <div class="cabeca"><h2>Despesas</h2><span class="meta">só apontamentos</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="dia-nav fat-nav">
@@ -1209,7 +1242,7 @@
       ${op('stock', I.caixa, 'Stock', '#ff9f0a')}
       ${op('falta', I.alerta, 'Em falta', '#ff3b30', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
       ${op('faturacao', I.euro, 'Faturação', '#34c759')}
-      ${op('despesas', I.recibo, 'Despesas mensais', '#a2845e', (n => n ? `<span class="pilula num aviso">${I.sino} ${n}</span>` : '')(lembretesDevidos().length))}
+      ${op('despesas', I.recibo, 'Despesas mensais', '#a2845e', (n => n ? `<span class="pilula num aviso">${I.sino} ${n}</span>` : '')(lembretesAtivos().length))}
       ${op('definicoes', I.def, 'Definições', '#8e8e93')}
     </div>`);
   }
@@ -1234,6 +1267,7 @@
   const arrumar = () => { atualizarHorario(); if (Dados.limparExemplo()) toast('Dados de exemplo removidos'); };
   $('#fab').innerHTML = `${I.mais_}Marcar`;
   $('#fab').onclick = () => { if (ui.ignorarCliqueAte && Date.now() < ui.ignorarCliqueAte) return; formMarcacao({}); };
+  $('#fab-lembretes').onclick = () => { if (ui.ignorarCliqueAte && Date.now() < ui.ignorarCliqueAte) return; verLembretes(true); };
   // a agenda partilhada: se houver ligação configurada, é preciso entrar
   const ligado = Sinc.iniciar({
     aoMudar: () => { if (!folha.classList.contains('aberta') || ui.pagina !== 'agenda') { ui.jaRolou = true; desenhar(); } else { ui.jaRolou = true; desenhar(); } },
@@ -1355,7 +1389,7 @@
   document.addEventListener('touchstart', (ev) => {
     if (!naAgenda() || ui.vista !== 'dia' || ev.touches.length !== 1) return;
     if (!modoScrub && !ev.target.closest('.dia-nav .data')) return;
-    if (ev.target.closest('.topo, #fab')) return;
+    if (ev.target.closest('.topo, #fab, #fab-lembretes')) return;
     scrub = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, scroll0: ecra.scrollTop, data0: ui.data, dias: 0, mexeu: false, emModo: modoScrub, alvo: ev.target };
   }, { passive: true });
   // No modo scroll há sempre uma pílula fixa em cima com o dia (a data pode sair do ecrã ao rolar).
