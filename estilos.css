@@ -385,6 +385,20 @@ html[data-escala="pequena"] .horas div { font-size: 10px; }
 /* ---- faturação ---- */
 .segmentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 6px; }
 .segmentos .botao { padding: 0 6px; }
+.lembretes { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 16px; }
+.lembrete { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--vidro-2); border: 1px solid var(--borda); font-size: 15px; }
+.lembrete .sino { color: var(--aviso, #ff9f0a); flex: none; margin-top: 2px; }
+.lembrete .sino svg { width: 18px; height: 18px; }
+.lembrete .det { color: var(--texto-2); font-size: 13px; margin-top: 2px; }
+.lembrete.hoje { border-color: var(--aviso, #ff9f0a); }
+.lembrete.passou { border-color: var(--mau); }
+.lembrete.passou .sino { color: var(--mau); }
+.lista .item .det.lemb { display: inline-flex; align-items: center; gap: 5px; color: var(--texto-3); }
+.lista .item .det.lemb svg { width: 13px; height: 13px; }
+.lista .item .det.lemb.devido { color: var(--aviso, #ff9f0a); }
+.pilula.num.aviso { display: inline-flex; align-items: center; gap: 4px; color: #0b0b10; background: var(--aviso, #ff9f0a); }
+.pilula.num.aviso svg { width: 12px; height: 12px; }
+#de-lemb-campos { padding: 4px 0 2px 4px; border-left: 2px solid var(--borda); margin: -4px 0 10px 6px; padding-left: 12px; }
 .desp-form { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: center; margin-bottom: 12px; }
 .desp-form input { min-width: 0; background: var(--vidro-2); border: 1px solid var(--borda); border-radius: 23px; min-height: 46px; padding: 8px 14px; outline: none; -webkit-appearance: none; appearance: none; }
 .desp-form input::placeholder { color: var(--texto-3); }

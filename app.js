@@ -66,6 +66,7 @@
     euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5A7 7 0 0 0 6.3 9M17 17.5A7 7 0 0 1 6.3 15"/><path d="M3 10.5h10M3 13.5h10"/></svg>',
     def: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     tesoura: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+    sino: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
     recibo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
     lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -118,9 +119,9 @@
   function fecharFolha() { folha.classList.remove('aberta'); folha.innerHTML = ''; }
 
   const dialogoEl = $('#dialogo');
-  function dialogo({ titulo, texto, botoes }) {
+  function dialogo({ titulo, texto, html, botoes }) {
     return new Promise((resolve) => {
-      dialogoEl.innerHTML = `<div class="caixa" role="alertdialog"><h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ''}
+      dialogoEl.innerHTML = `<div class="caixa" role="alertdialog"><h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : (html || '')}
         <div class="acoes">${botoes.map((b, i) => `<button class="botao ${b.classe || ''}" data-i="${i}">${esc(b.texto)}</button>`).join('')}</div></div>`;
       dialogoEl.classList.add('aberto');
       dialogoEl.onclick = (ev) => {
@@ -159,7 +160,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v63 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v65 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -497,12 +498,53 @@
   const somaMes = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
   const mesDe = (n) => `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
   const numeroPt = (v) => { const n = parseFloat(String(v).replace(/\s|€/g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+  // --- Lembretes das despesas. Cada despesa pode ter um lembrete numa data, com aviso X dias
+  // antes e repetição mensal. Ao abrir a app (uma vez por dia por telemóvel) aparece um aviso
+  // com os que estão à porta; "OK, já vi" cala esse mês, "Lembrar amanhã" adia um dia.
+  const LEMB_LOCAL = 'barbearia.lembretes.v1';
+  const diasEntre = (a, b) => Math.round((dataObj(b) - dataObj(a)) / 86400000);
+  const mesmoDiaNoMes = (iso, meses) => { const d = dataObj(iso); const dia = d.getDate(); const alvo = new Date(d.getFullYear(), d.getMonth() + meses, 1); const ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate(); alvo.setDate(Math.min(dia, ult)); return Dados.dataISO(alvo); };
+  // a ocorrência "ativa": a primeira ainda não dada como vista
+  function ocorrenciaLembrete(d) {
+    const l = d.lembrete; if (!l || !l.data) return null;
+    if (!l.mensal) return d.lembreteVisto >= l.data ? null : l.data;
+    for (let i = 0; i < 240; i++) { const occ = mesmoDiaNoMes(l.data, i); if (!d.lembreteVisto || occ > d.lembreteVisto) return occ; }
+    return null;
+  }
+  function lembretesDevidos(hoje = Dados.hoje()) {
+    return despesas().map((d) => {
+      const occ = ocorrenciaLembrete(d); if (!occ) return null;
+      const antes = Number(d.lembrete.antes) || 0;
+      if (diasEntre(hoje, occ) > antes) return null;                 // ainda é cedo
+      if (d.lembreteAdiado && d.lembreteAdiado > hoje) return null;  // "lembrar amanhã"
+      return { d, occ, dias: diasEntre(hoje, occ) };
+    }).filter(Boolean).sort((a, b) => a.dias - b.dias);
+  }
+  const quandoLembrete = (x) => x.dias === 0 ? 'é hoje' : x.dias === 1 ? 'é amanhã' : x.dias > 1 ? `daqui a ${x.dias} dias, ${dataBonita(x.occ)}` : x.dias === -1 ? 'era ontem' : `era há ${-x.dias} dias, ${dataBonita(x.occ)}`;
+  async function verLembretes(forcar) {
+    const hoje = Dados.hoje(); const devidos = lembretesDevidos(hoje);
+    if (!devidos.length || dialogoEl.classList.contains('aberto')) return;
+    let visto = {}; try { visto = JSON.parse(localStorage.getItem(LEMB_LOCAL)) || {}; } catch (e) { /* ignora */ }
+    if (!forcar && visto.dia === hoje && devidos.every((x) => (visto.ids || []).includes(x.d.id))) return;
+    try { localStorage.setItem(LEMB_LOCAL, JSON.stringify({ dia: hoje, ids: devidos.map((x) => x.d.id) })); } catch (e) { /* ignora */ }
+    const html = `<div class="lembretes">${devidos.map((x) => `<div class="lembrete ${x.dias < 0 ? 'passou' : x.dias === 0 ? 'hoje' : ''}"><span class="sino">${I.sino}</span><div><b>${esc(x.d.nome)}</b> · ${euros(x.d.valor)}<div class="det">${quandoLembrete(x)}${x.d.lembrete.mensal ? ' · todos os meses' : ''}</div></div></div>`).join('')}</div>`;
+    const r = await dialogo({ titulo: devidos.length === 1 ? 'Lembrete' : `${devidos.length} lembretes`, html, botoes: [{ texto: 'Amanhã', valor: 'amanha' }, { texto: 'Ver', valor: 'ver' }, { texto: 'Já vi ✓', valor: 'ok', classe: 'primario' }] });
+    if (r === 'ok') { devidos.forEach((x) => { x.d.lembreteVisto = x.occ; delete x.d.lembreteAdiado; }); Dados.guardar(); if (ui.pagina === 'despesas') desenhar(); }
+    else if (r === 'amanha') { const amanha = Dados.somaDias(hoje, 1); devidos.forEach((x) => { x.d.lembreteAdiado = amanha; }); Dados.guardar(); }
+    else if (r === 'ver') { fecharFolha(); ir('despesas'); }
+  }
+  const textoLembrete = (d) => { const l = d.lembrete; if (!l || !l.data) return ''; const occ = ocorrenciaLembrete(d); const antes = Number(l.antes) || 0; return `${I.sino} ${occ ? `dia ${dataBonita(occ)}` : 'já visto'}${antes ? ` · avisa ${antes} dia${antes === 1 ? '' : 's'} antes` : ''}${l.mensal ? ' · todos os meses' : ''}`; };
+  // cada apontamento pertence a um mês; a data e o valor são opcionais (é um bloco de notas)
+  const mesDaDespesa = (d) => d.mes || (d.data || '').slice(0, 7);
+  const temValor = (d) => d.valor !== null && d.valor !== undefined && d.valor !== '' && Number.isFinite(Number(d.valor));
   function ecraDespesas() {
     const mes = mesDesp(), atual = Dados.hoje().slice(0, 7);
-    const lista = despesas().filter((d) => (d.data || '').slice(0, 7) === mes).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criadoEm || '').localeCompare(a.criadoEm || ''));
-    const total = lista.reduce((s, d) => s + (Number(d.valor) || 0), 0);
-    const porMes = {}; despesas().forEach((d) => { const k = (d.data || '').slice(0, 7); if (k && k !== mes) porMes[k] = (porMes[k] || 0) + (Number(d.valor) || 0); });
+    const lista = despesas().filter((d) => mesDaDespesa(d) === mes).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+    const comValor = lista.filter(temValor);
+    const total = comValor.reduce((s, d) => s + Number(d.valor), 0);
+    const porMes = {}; despesas().forEach((d) => { const k = mesDaDespesa(d); if (k && k !== mes) porMes[k] = (porMes[k] || 0) + (temValor(d) ? Number(d.valor) : 0); });
     const outros = Object.keys(porMes).sort().reverse().slice(0, 6);
+    const devidosIds = new Set(lembretesDevidos().map((x) => x.d.id));
     return `<div class="pagina">
       <div class="cabeca"><h2>Despesas</h2><span class="meta">só apontamentos</span><button class="voltar" data-acao="ir" data-pagina="agenda" aria-label="Voltar à agenda">${I.seta_e} Voltar</button></div>
       <div class="dia-nav fat-nav">
@@ -511,38 +553,57 @@
         <button class="botao-icone" data-acao="desp-nav" data-n="1" aria-label="Mês seguinte">${I.seta_d}</button>
       </div>
       <form id="f-despesa" class="desp-form">
-        <input id="desp-nome" placeholder="Despesa (ex.: renda, luz, produtos)" autocomplete="off" required>
-        <input id="desp-valor" placeholder="€" inputmode="decimal" autocomplete="off" required>
+        <input id="desp-nome" placeholder="Apontar (ex.: renda, luz, pagar seguro)" autocomplete="off" required>
+        <input id="desp-valor" placeholder="€ (opc.)" inputmode="decimal" autocomplete="off">
         <button class="botao pequeno primario" type="submit" aria-label="Adicionar">${I.mais_}</button>
       </form>
-      <div class="cartao fat-total desp-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${lista.length} despesa${lista.length === 1 ? '' : 's'} em ${rotuloMes(mes).toLowerCase()}</div></div>
+      <div class="cartao fat-total desp-total"><div class="fat-valor">${euros(total)}</div><div class="fat-sub">${lista.length} apontamento${lista.length === 1 ? '' : 's'} em ${rotuloMes(mes).toLowerCase()}${lista.length > comValor.length ? ` · ${lista.length - comValor.length} sem valor` : ''}</div></div>
       <div class="lista">${lista.length === 0 ? `<div class="vazio">${I.recibo}<div>Sem despesas neste mês. Aponta em cima.</div></div>` : lista.map((d) => `
         <button class="item" data-acao="editar-despesa" data-id="${d.id}">
-          <div class="corpo"><div class="nome">${esc(d.nome)}</div><div class="det">${d.data ? dataBonita(d.data) : ''}${d.nota ? ` · ${esc(d.nota)}` : ''}</div></div>
-          <div class="desp-valor">${euros(d.valor)}</div>
+          <div class="corpo"><div class="nome">${esc(d.nome)}</div>${d.data || d.nota ? `<div class="det">${[d.data ? dataBonita(d.data) : '', d.nota ? esc(d.nota) : ''].filter(Boolean).join(' · ')}</div>` : ''}${d.lembrete && d.lembrete.data ? `<div class="det lemb ${devidosIds.has(d.id) ? 'devido' : ''}">${textoLembrete(d)}</div>` : ''}</div>
+          ${temValor(d) ? `<div class="desp-valor">${euros(d.valor)}</div>` : ''}
         </button>`).join('')}</div>
       ${outros.length ? `<div class="sec-titulo">Outros meses</div><div class="lista">${outros.map((k) => `<button class="item" data-acao="desp-mes" data-mes="${k}"><div class="corpo"><div class="nome">${rotuloMes(k)}</div></div><div class="desp-valor">${euros(porMes[k])}</div></button>`).join('')}</div>` : ''}
     </div>`;
   }
   function formDespesa(d) {
-    const novo = !d; d = d || { nome: '', valor: '', data: Dados.hoje(), nota: '' };
+    const novo = !d; d = d || { nome: '', valor: null, data: '', nota: '' };
+    const l = d.lembrete && d.lembrete.data ? d.lembrete : null;
     abrirFolha(novo ? 'Nova despesa' : 'Editar despesa', `
       <form id="f-desp">
         <div class="campo"><label for="de-nome">Despesa</label><input id="de-nome" required value="${esc(d.nome)}" autocomplete="off"></div>
         <div class="linha-campos">
-          <div class="campo"><label for="de-valor">Valor (€)</label><input id="de-valor" required inputmode="decimal" value="${d.valor === '' ? '' : String(d.valor).replace('.', ',')}" autocomplete="off"></div>
-          <div class="campo"><label for="de-data">Data</label><input id="de-data" type="date" required value="${esc(d.data || '')}"></div>
+          <div class="campo"><label for="de-valor">Valor (€)</label><input id="de-valor" inputmode="decimal" value="${temValor(d) ? String(d.valor).replace('.', ',') : ''}" placeholder="opcional" autocomplete="off"></div>
+          <div class="campo"><label for="de-data">Data</label><input id="de-data" type="date" value="${esc(d.data || '')}"></div>
         </div>
+        <div class="ajuda" style="font-size:12px;color:var(--texto-3);margin:-4px 0 10px">Valor e data são opcionais: também serve só para apontar.</div>
         <div class="campo"><label for="de-nota">Nota</label><input id="de-nota" value="${esc(d.nota || '')}" placeholder="opcional" autocomplete="off"></div>
+        <div class="campo"><label><input type="checkbox" id="de-lemb" ${l ? 'checked' : ''}> ${I.sino} Lembrar-me</label></div>
+        <div id="de-lemb-campos" class="${l ? '' : 'oculto'}">
+          <div class="linha-campos">
+            <div class="campo"><label for="de-lemb-data">Data do lembrete</label><input id="de-lemb-data" type="date" value="${esc((l && l.data) || d.data || Dados.hoje())}"></div>
+            <div class="campo"><label for="de-lemb-antes">Avisar</label><select id="de-lemb-antes">${[[0, 'no dia'], [1, '1 dia antes'], [2, '2 dias antes'], [3, '3 dias antes'], [5, '5 dias antes'], [7, '1 semana antes'], [15, '15 dias antes']].map(([v, t]) => `<option value="${v}" ${Number((l && l.antes) ?? 3) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          </div>
+          <div class="campo"><label><input type="checkbox" id="de-lemb-mensal" ${l && l.mensal ? 'checked' : ''}> Repete todos os meses</label></div>
+          <div class="ajuda" style="font-size:12px;color:var(--texto-3)">O aviso aparece ao abrir a app, neste e nos outros telemóveis da agenda.</div>
+        </div>
         <div class="acoes">${novo ? '' : `<button type="button" class="botao perigo" data-acao="apagar-despesa" data-id="${d.id}" aria-label="Apagar">${I.lixo}</button>`}<button type="button" class="botao" data-acao="fechar-folha">Cancelar</button><button type="submit" class="botao primario">Guardar</button></div>
       </form>`, (f) => {
+      $('#de-lemb', f).onchange = () => { $('#de-lemb-campos', f).classList.toggle('oculto', !$('#de-lemb', f).checked); };
       $('#f-desp', f).onsubmit = (ev) => {
         ev.preventDefault();
-        const valor = numeroPt($('#de-valor').value); const nome = $('#de-nome').value.trim(); const data = $('#de-data').value;
-        if (!nome || !Number.isFinite(valor) || !data) { toast('Preenche a despesa, o valor e a data'); return; }
-        const dados = { nome, valor, data, nota: $('#de-nota').value.trim() };
+        const vTxt = $('#de-valor').value.trim(); const valor = vTxt ? numeroPt(vTxt) : null; const nome = $('#de-nome').value.trim(); const data = $('#de-data').value || '';
+        if (!nome) { toast('Escreve o que queres apontar'); return; }
+        if (vTxt && !Number.isFinite(valor)) { toast('Valor em euros, ex.: 12,50 (ou deixa vazio)'); return; }
+        const dados = { nome, valor, data, nota: $('#de-nota').value.trim(), mes: data ? data.slice(0, 7) : (mesDaDespesa(d) || mesDesp()) };
+        if ($('#de-lemb').checked) {
+          const ld = $('#de-lemb-data').value; if (!ld) { toast('Escolhe a data do lembrete'); return; }
+          dados.lembrete = { data: ld, antes: Number($('#de-lemb-antes').value) || 0, mensal: $('#de-lemb-mensal').checked };
+          // lembrete novo ou mudado: volta a avisar
+          if (!l || l.data !== ld || !!l.mensal !== dados.lembrete.mensal) { dados.lembreteVisto = ''; dados.lembreteAdiado = ''; }
+        } else { dados.lembrete = null; dados.lembreteVisto = ''; dados.lembreteAdiado = ''; }
         if (novo) despesas().unshift({ id: Dados.id(), ...dados, criadoEm: new Date().toISOString() }); else Object.assign(porId(despesas(), d.id), dados);
-        ui.mesDesp = data.slice(0, 7); Dados.guardar(); fecharFolha(); desenhar();
+        ui.mesDesp = dados.mes; Dados.guardar(); fecharFolha(); desenhar();
       };
     });
   }
@@ -781,6 +842,15 @@
       && o.inicio < m.inicio + m.duracao && m.inicio < o.inicio + o.duracao);
   }
   const fimDoMesSeguinte = (iso) => { const d = dataObj(iso); return Dados.dataISO(new Date(d.getFullYear(), d.getMonth() + 2, 0)); };
+  // Duração como lista (sem teclado): os tempos dos serviços como base, mais 1 h a 2 h 30 de 15 em 15.
+  const duracaoBonita = (d) => d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} h` : `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')}`;
+  function opcoesDuracao(atual) {
+    const base = new Set(E().servicos.filter((x) => x.ativo !== false).map((x) => Number(x.duracao)).filter((d) => d > 0));
+    [60, 75, 90, 105, 120, 135, 150].forEach((d) => base.add(d));
+    if (atual > 0) base.add(Number(atual));
+    const nomes = {}; E().servicos.forEach((x) => { if (x.ativo !== false) (nomes[x.duracao] = nomes[x.duracao] || []).push(x.nome); });
+    return [...base].sort((a, b) => a - b).map((d) => `<option value="${d}" ${d === Number(atual) ? 'selected' : ''}>${duracaoBonita(d)}${nomes[d] ? ` · ${esc(nomes[d].length > 2 ? nomes[d].slice(0, 2).join(', ') + '…' : nomes[d].join(', '))}` : ''}</option>`).join('');
+  }
   function formMarcacao(pre = {}) {
     const d = E().definicoes;
     const existente = pre.id ? porId(E().marcacoes, pre.id) : null;
@@ -815,7 +885,7 @@
           <div class="campo" id="m-ate-campo" style="visibility:hidden"><label for="m-ate">Até</label><input id="m-ate" type="date" value="${fimDoMesSeguinte(m.data)}"></div>
         </div>`}
         <div class="linha-campos">
-          <div class="campo"><label for="m-dur">Duração (min)</label><input id="m-dur" type="number" min="5" step="5" value="${m.duracao}" inputmode="numeric"></div>
+          <div class="campo"><label for="m-dur">Duração</label><select id="m-dur">${opcoesDuracao(m.duracao)}</select></div>
           <div class="campo"><label for="m-nota">Nota</label><input id="m-nota" value="${esc(m.nota || '')}" placeholder="ex.: degradê baixo"></div>
         </div>
         <div id="m-aviso"></div>
@@ -876,7 +946,7 @@
       };
       btnDia.onclick = () => { cal.classList.toggle('oculto'); if (!cal.classList.contains('oculto')) { mesCal = diasOrd()[0].slice(0, 7); desenharCal(); setTimeout(() => cal.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); } };
       $('#m-barb', f).onclick = (ev) => { const b = ev.target.closest('[data-b]'); if (!b) return; m.barbeiroId = b.dataset.b; f.querySelectorAll('#m-barb .chip').forEach((x) => x.classList.toggle('ativo', x === b)); verAviso(); };
-      $('#m-serv', f).onchange = () => { const s = servico($('#m-serv').value); if (s) $('#m-dur').value = s.duracao; verAviso(); };
+      $('#m-serv', f).onchange = () => { const s = servico($('#m-serv').value); if (s) { const sel = $('#m-dur'); if (![...sel.options].some((o) => Number(o.value) === Number(s.duracao))) sel.innerHTML = opcoesDuracao(s.duracao); sel.value = String(s.duracao); } verAviso(); };
       ['#m-data', '#m-hora', '#m-dur'].forEach((sel) => { $(sel, f).onchange = verAviso; });
       const selRep = $('#m-rep', f);
       if (selRep) selRep.onchange = () => { $('#m-ate-campo', f).style.visibility = Number(selRep.value) ? 'visible' : 'hidden'; verAviso(); };
@@ -1025,7 +1095,7 @@
       case 'desp-hoje': ui.mesDesp = Dados.hoje().slice(0, 7); desenhar(); break;
       case 'desp-mes': ui.mesDesp = el.dataset.mes; desenhar(); ecra.scrollTop = 0; break;
       case 'editar-despesa': formDespesa(porId(despesas(), id)); break;
-      case 'apagar-despesa': { const d = porId(despesas(), id); if (!d) break; if (!await confirmar('Apagar despesa?', `${d.nome} · ${euros(d.valor)}`, 'Apagar', true)) break; E().despesas = despesas().filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar(); break; }
+      case 'apagar-despesa': { const d = porId(despesas(), id); if (!d) break; if (!await confirmar('Apagar?', `${d.nome}${temValor(d) ? ` · ${euros(d.valor)}` : ''}`, 'Apagar', true)) break; E().despesas = despesas().filter((x) => x.id !== id); Dados.guardar(); fecharFolha(); desenhar(); break; }
       case 'fat-hoje': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).ref = Dados.hoje(); desenhar(); break;
       case 'fechar-folha': if (el.classList.contains('fundo') && ultimoAlvo && ultimoAlvo !== el && folha.contains(ultimoAlvo) && Date.now() - ultimoToque < 1500) break; fecharFolha(); break;
       case 'dia': ui.data = Dados.somaDias(ui.data, Number(el.dataset.n)); ui.jaRolou = true; desenhar(); break;
@@ -1111,12 +1181,11 @@
       Dados.guardar(); desenhar();
     }
     if (ev.target.id === 'f-despesa') {
-      ev.preventDefault(); const nome = $('#desp-nome').value.trim(); const valor = numeroPt($('#desp-valor').value);
+      ev.preventDefault(); const nome = $('#desp-nome').value.trim(); const vTxt = $('#desp-valor').value.trim(); const valor = vTxt ? numeroPt(vTxt) : null;
       if (!nome) { $('#desp-nome').focus(); return; }
-      if (!Number.isFinite(valor)) { toast('Escreve o valor em euros'); $('#desp-valor').focus(); return; }
-      // a data: hoje se for o mês em curso, senão o dia 1 do mês que está à vista
-      const mes = mesDesp(); const data = mes === Dados.hoje().slice(0, 7) ? Dados.hoje() : `${mes}-01`;
-      despesas().unshift({ id: Dados.id(), nome, valor, data, nota: '', criadoEm: new Date().toISOString() });
+      if (vTxt && !Number.isFinite(valor)) { toast('Valor em euros, ex.: 12,50 (ou deixa vazio)'); $('#desp-valor').focus(); return; }
+      // fica no mês que está à vista, sem data (a data e o valor são opcionais: é um bloco de notas)
+      despesas().unshift({ id: Dados.id(), nome, valor, data: '', mes: mesDesp(), nota: '', criadoEm: new Date().toISOString() });
       Dados.guardar(); desenhar(); const n = $('#desp-nome'); if (n) n.focus();
     }
     if (ev.target.id === 'f-falta') {
@@ -1141,7 +1210,7 @@
       ${op('stock', I.caixa, 'Stock', '#ff9f0a')}
       ${op('falta', I.alerta, 'Em falta', '#ff3b30', falta ? `<span class="pilula mau num">${falta}</span>` : '')}
       ${op('faturacao', I.euro, 'Faturação', '#34c759')}
-      ${op('despesas', I.recibo, 'Despesas mensais', '#a2845e')}
+      ${op('despesas', I.recibo, 'Despesas mensais', '#a2845e', (n => n ? `<span class="pilula num aviso">${I.sino} ${n}</span>` : '')(lembretesDevidos().length))}
       ${op('definicoes', I.def, 'Definições', '#8e8e93')}
     </div>`);
   }
@@ -1179,8 +1248,9 @@
       ui.pagina = 'agenda'; desenhar();
       try { await Sinc.arrancar(); arrumar(); } catch (e) { toast('Sem rede: a mostrar a última agenda guardada'); }
       ui.jaRolou = false; desenhar();
+      setTimeout(() => verLembretes(), 500);
     });
-  } else { arrumar(); desenhar(); }
+  } else { arrumar(); desenhar(); setTimeout(() => verLembretes(), 500); }
   // a linha "agora" e o resumo mexem-se com o relógio
   // ---- arrastar marcações na agenda -----------------------------------------
   // Dedo parado meio segundo em cima de uma marcação: solta-se; depois arrasta-se para cima
@@ -1383,7 +1453,7 @@
   });
   setInterval(() => { if (ui.pagina === 'agenda' && !folha.classList.contains('aberta') && !(arr && arr.ativo)) { ui.jaRolou = true; desenhar(); } }, 60000);
   // se abrirem a app no dia seguinte, salta para hoje
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => verLembretes(), 800); if (!document.hidden && Sinc.ativo && Sinc.temSessao) Sinc.recarregar(); if (!document.hidden && ui.pagina === 'agenda') { const h = Dados.hoje(); if (ui.data !== h && ui.ultimaHoje !== h) { ui.data = h; ui.jaRolou = false; } ui.ultimaHoje = h; desenhar(); } });
   ui.ultimaHoje = Dados.hoje();
   // ocupar o ecrã todo: a altura vem da própria janela, e volta a medir-se quando muda
   if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('instalada');
@@ -1407,8 +1477,21 @@
       if (encolhido) { el.style.top = `${Math.round(vv.offsetTop)}px`; el.style.height = `${Math.round(vv.height)}px`; el.style.setProperty('--alt-visivel', `${Math.round(vv.height)}px`); }
       else { el.style.top = ''; el.style.height = ''; el.style.removeProperty('--alt-visivel'); }
     });
-    if (aEscrever) setTimeout(() => { if (document.activeElement === ativo) ativo.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
-    else if (!encolhido && window.scrollY) window.scrollTo(0, 0);
+    if (aEscrever) setTimeout(() => { if (document.activeElement === ativo) mostrarCampo(ativo); }, 60);
+    // O iOS por vezes rola o documento inteiro para pôr o campo à vista (sobretudo campos em baixo
+    // na folha, como a duração). Com o teclado aberto isso empurra a folha, que é fixa, para fora
+    // do ecrã. O documento fica sempre no 0: quem segue o teclado é a folha, por cima.
+    if (window.scrollY || (document.scrollingElement && document.scrollingElement.scrollTop)) window.scrollTo(0, 0);
+  };
+  // Rola só o conteúdo da folha para centrar o campo (nunca o documento, que é o que o
+  // scrollIntoView também rolava e deixava a folha meia fora do ecrã).
+  const mostrarCampo = (el) => {
+    let p = el.parentElement;
+    while (p && p !== folha) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) break; p = p.parentElement; }
+    if (!p || p === folha) return;
+    const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+    const alvo = p.scrollTop + (r.top - pr.top) - (pr.height - r.height) / 2;
+    try { p.scrollTo({ top: Math.max(0, alvo), behavior: 'smooth' }); } catch (e) { p.scrollTop = Math.max(0, alvo); }
   };
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', seguirTeclado); window.visualViewport.addEventListener('scroll', seguirTeclado); }
   window.addEventListener('orientationchange', () => setTimeout(seguirTeclado, 300));
