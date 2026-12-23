@@ -161,7 +161,7 @@
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;left:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
       document.body.appendChild(sonda); const cs = getComputedStyle(sonda); const sb = cs.paddingBottom, st = cs.paddingTop; sonda.remove();
       const vv = window.visualViewport ? Math.round(window.visualViewport.height) : '-';
-      diag.textContent = `v67 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
+      diag.textContent = `v68 · ecrã ${screen.width}×${screen.height} · janela ${window.innerWidth}×${window.innerHeight} · visual ${vv} · doc ${document.documentElement.clientHeight} · app ${$('#app').offsetHeight} · safe topo ${st} fundo ${sb} · ${navigator.standalone ? 'instalada' : 'browser'} · ${window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'não standalone'}`;
     }
   }
   function desenharTopo() {
@@ -775,6 +775,69 @@
   }
 
   // --- Definições --------------------------------------------------------------
+  // --- Notificações (push) dos lembretes das despesas -------------------------
+  // O telemóvel dá permissão e regista-se no Supabase (tabela push_subs). Todos os dias de
+  // manhã, um trabalho no GitHub (ferramentas/enviar-lembretes.mjs) lê os lembretes à porta e
+  // envia a notificação a cada telemóvel registado. No iPhone só funciona com a app instalada
+  // no ecrã inicial (iOS 16.4 ou mais recente).
+  const PUSH_LOCAL = 'barbearia.push.v1';
+  const ehIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const instalada = () => !!(navigator.standalone || window.matchMedia('(display-mode: standalone)').matches);
+  const suportaPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!(window.CONFIG_PUSH && window.CONFIG_PUSH.chavePublica);
+  const pushLigado = () => { try { return localStorage.getItem(PUSH_LOCAL) === '1'; } catch (e) { return false; } };
+  const chaveVapid = (b64) => { const pad = '='.repeat((4 - b64.length % 4) % 4); const bin = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); };
+  function cartaoNotificacoes() {
+    const perm = 'Notification' in window ? Notification.permission : 'default';
+    let estado, botoes;
+    if (!suportaPush()) {
+      estado = ehIOS() && !instalada()
+        ? 'No iPhone, as notificações só funcionam com a app instalada no ecrã inicial: Safari → Partilhar → “Adicionar ao ecrã principal”, e abrir a partir daí.'
+        : 'Este telemóvel ou browser não suporta notificações.';
+      botoes = '';
+    } else if (perm === 'denied') {
+      estado = 'As notificações estão bloqueadas para esta app nas definições do telemóvel. Para voltar a ativar: Definições do telemóvel → Notificações → Barbearia.';
+      botoes = '';
+    } else if (pushLigado() && perm === 'granted') {
+      estado = 'Ligadas neste telemóvel. Todos os dias de manhã recebes os lembretes das despesas que estão à porta ou atrasados.';
+      botoes = `<div class="acoes"><button class="botao" data-acao="push-testar">Testar</button><button class="botao" data-acao="push-desligar">Desligar</button></div>`;
+    } else {
+      estado = 'Recebe os lembretes das despesas como notificação, todos os dias de manhã, mesmo com a app fechada.';
+      botoes = `<button class="botao primario largo" data-acao="push-ligar">Ativar neste telemóvel</button>`;
+    }
+    return `<div class="cartao"><h3>Notificações</h3>
+      <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">${estado}</div>${botoes}</div>`;
+  }
+  async function ligarPush() {
+    if (!Sinc.temSessao) { toast('Entra primeiro na agenda partilhada'); return; }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('Sem permissão para notificações'); desenhar(); return; }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveVapid(window.CONFIG_PUSH.chavePublica) });
+      const aparelho = `${ehIOS() ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Outro'} · ${Sinc.emailSessao()}`;
+      await Sinc.guardarPush(sub.toJSON(), aparelho);
+      try { localStorage.setItem(PUSH_LOCAL, '1'); } catch (e) { /* ignora */ }
+      toast('Notificações ativas neste telemóvel'); desenhar();
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      toast(/push_subs|relation|permission denied|42P01/i.test(msg) ? 'Falta criar a tabela no Supabase (supabase-push.sql)' : `Não deu: ${msg.slice(0, 80)}`);
+    }
+  }
+  async function desligarPush() {
+    try {
+      const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+      if (sub) { try { await Sinc.apagarPush(sub.endpoint); } catch (e) { /* sem rede: fica no servidor até falhar */ } await sub.unsubscribe(); }
+    } catch (e) { /* ignora */ }
+    try { localStorage.removeItem(PUSH_LOCAL); } catch (e) { /* ignora */ }
+    toast('Notificações desligadas'); desenhar();
+  }
+  async function testarPush() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification('Barbearia dos Redondos', { body: 'As notificações estão a funcionar neste telemóvel. Os lembretes chegam de manhã.', icon: './icones/icone-192.png', tag: 'teste' });
+    } catch (e) { toast(`Não deu: ${String(e && e.message || e).slice(0, 80)}`); }
+  }
   function ecraDefinicoes() {
     const d = E().definicoes;
     const horas = []; for (let m = 6 * 60; m <= 23 * 60; m += 30) horas.push(m);
@@ -811,6 +874,7 @@
         <div class="campo"><label for="d-sms">Texto</label><textarea id="d-sms" data-def="sms" rows="4" placeholder="${esc(SMS_POR_OMISSAO)}">${esc(d.sms || '')}</textarea></div>
         <div class="ajuda" style="font-size:12px;color:var(--texto-3);margin-top:6px">Vazio = o texto de exemplo acima.</div>
       </div>
+      ${Sinc.ativo ? cartaoNotificacoes() : ''}
       ${Sinc.ativo ? `<div class="cartao"><h3>Agenda partilhada</h3>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="ponto" style="background:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'var(--texto-3)'};color:${{ 'ao-vivo': 'var(--bom)', 'a-enviar': 'var(--aviso)', 'sem-rede': 'var(--mau)' }[Sinc.estado] || 'transparent'}"></span><span style="font-size:14px">${{ 'ao-vivo': 'Ao vivo', 'a-enviar': 'A enviar…', 'sem-rede': 'Sem rede: guarda aqui e envia depois', desligado: 'Desligada' }[Sinc.estado] || Sinc.estado}</span></div>
         <div class="ajuda" style="font-size:13px;color:var(--texto-2);margin-bottom:10px">Entrou como <b>${esc(Sinc.emailSessao())}</b>${Sinc.espacos.length > 1 ? `, com acesso a ${Sinc.espacos.length} agendas. Agenda em uso: <b>${esc(E().definicoes.nome)}</b>. Para mudar, toca no logótipo.` : '. Todos os telemóveis com esta conta veem e mudam a mesma agenda.'}</div>
@@ -1123,6 +1187,9 @@
       case 'mais': abrirMais(); break;
       case 'fat-periodo': (ui.fat || (ui.fat = { periodo: 'mes', ref: Dados.hoje() })).periodo = el.dataset.v; desenhar(); break;
       case 'fat-nav': moverFat(Number(el.dataset.n)); desenhar(); break;
+      case 'push-ligar': ligarPush(); break;
+      case 'push-desligar': desligarPush(); break;
+      case 'push-testar': testarPush(); break;
       case 'desp-nav': ui.mesDesp = mesDe(somaMes(mesDesp()) + Number(el.dataset.n)); desenhar(); break;
       case 'desp-hoje': ui.mesDesp = Dados.hoje().slice(0, 7); desenhar(); break;
       case 'desp-mes': ui.mesDesp = el.dataset.mes; desenhar(); ecra.scrollTop = 0; break;

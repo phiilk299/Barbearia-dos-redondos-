@@ -254,6 +254,18 @@ const Sinc = (() => {
     if (cb.aoMudar) cb.aoMudar();
   }
 
-  return { ativo, iniciar, sessaoAtual, entrar, sair, emailSessao, arrancar, recarregar, aoGuardar, get estado() { return estadoLigacao; }, get temSessao() { return !!sessao; }, get espaco() { return espaco; }, get nomeEspaco() { return nomeEspaco; }, get espacos() { return espacos; }, mudarEspaco };
+  // --- notificações: o registo deste telemóvel (uma linha por agenda a que o login tem acesso)
+  async function guardarPush(sub, aparelho) {
+    if (!cliente || !sessao) throw new Error('Sem sessão');
+    const lista = (espacos.length ? espacos : [{ espaco }]).map((e) => ({ espaco: e.espaco, endpoint: sub.endpoint, sub, aparelho: aparelho || '' }));
+    const { error } = await cliente.from('push_subs').upsert(lista, { onConflict: 'espaco,endpoint' });
+    if (error) throw error;
+  }
+  async function apagarPush(endpoint) {
+    if (!cliente || !sessao) return;
+    const { error } = await cliente.from('push_subs').delete().eq('endpoint', endpoint);
+    if (error) throw error;
+  }
+  return { ativo, iniciar, sessaoAtual, entrar, sair, emailSessao, arrancar, recarregar, aoGuardar, guardarPush, apagarPush, get estado() { return estadoLigacao; }, get temSessao() { return !!sessao; }, get espaco() { return espaco; }, get nomeEspaco() { return nomeEspaco; }, get espacos() { return espacos; }, mudarEspaco };
 })();
 window.Sinc = Sinc;   // dados.js procura-o em window

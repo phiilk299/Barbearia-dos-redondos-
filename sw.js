@@ -45,3 +45,27 @@ function comTempo(p, ms) {
     p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
   });
 }
+
+// --- Notificações (lembretes das despesas) ----------------------------------
+// O envio diário (GitHub Actions, ferramentas/enviar-lembretes.mjs) manda um JSON:
+// { titulo, corpo, url, tag }. Aqui só se mostra.
+self.addEventListener('push', (ev) => {
+  let d = {};
+  try { d = ev.data ? ev.data.json() : {}; } catch (e) { d = { corpo: ev.data ? ev.data.text() : '' }; }
+  const titulo = d.titulo || 'Barbearia dos Redondos';
+  ev.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || 'Tens lembretes por tratar.',
+    icon: './icones/icone-192.png', badge: './icones/icone-192.png',
+    tag: d.tag || 'lembretes', renotify: true, data: { url: d.url || './' },
+  }));
+});
+// Tocar na notificação abre (ou traz para a frente) a app
+self.addEventListener('notificationclick', (ev) => {
+  ev.notification.close();
+  const alvo = new URL((ev.notification.data && ev.notification.data.url) || './', self.location.href).href;
+  ev.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+    const aberta = lista.find((c) => c.url.startsWith(self.registration.scope));
+    if (aberta) { aberta.focus(); if ('navigate' in aberta && aberta.url !== alvo) aberta.navigate(alvo).catch(() => {}); return; }
+    return self.clients.openWindow(alvo);
+  }));
+});
